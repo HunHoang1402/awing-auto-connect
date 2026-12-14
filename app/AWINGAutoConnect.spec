@@ -51,6 +51,8 @@ if not any(src.lower().endswith("selenium-manager.exe") for src, _ in all_binari
 if not ICON_PATH.is_file():
     raise FileNotFoundError(f"App icon not found at {ICON_PATH}")
 all_datas.append((str(ICON_PATH), "app"))
+# UI page assets (index.html, style.css, app.js) are read from disk at startup.
+all_datas.append((str(APP_DIR / "web"), "app/web"))
 
 # Bundle pywebview + Edge WebView2 / pythonnet / clr_loader runtime assets.
 hiddenimports: list[str] = [
@@ -86,6 +88,8 @@ a = Analysis(
         "pytest",
         "unittest",
         "test",
+        "tkinter",
+        "_tkinter",
     ],
     noarchive=False,
     optimize=0,

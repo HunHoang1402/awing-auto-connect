@@ -1237,7 +1237,7 @@ class TestPackagingAndSmoke:
             env=env,
         )
         try:
-            # PyInstaller onefile unpacks to _MEI temp dir and starts Tkinter UI.
+            # PyInstaller onefile unpacks to _MEI temp dir and starts the web UI.
             time.sleep(4.0)
             rc = proc.poll()
             assert rc is None, f"AWINGAutoConnect.exe exited prematurely with code {rc}"
