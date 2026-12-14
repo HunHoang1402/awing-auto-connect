@@ -2474,7 +2474,7 @@ def _start_tray(bridge: WebUIBridge, window: Any, icon_path: Path | None):
 
 def run_web_ui(auto_start_bot: bool = False, start_hidden: bool = False) -> int:
     """Launch the Liquid Glass pywebview desktop window."""
-    import webview  # Imported lazily so Tkinter fallback works even without pywebview
+    import webview  # Imported lazily
 
     bridge = WebUIBridge(auto_start_bot=auto_start_bot)
     title = "AWING Auto-Connect"

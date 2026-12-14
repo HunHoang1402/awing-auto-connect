@@ -335,7 +335,7 @@ class TestCoreEngine:
         ctrl = BotController()
         try:
             ctrl._last_captive_portal_url = "http://connect.awing.vn/old"
-            ctrl._probe_opener = _Opener(
+            ctrl._probe_opener = _Opener(  # pyright: ignore[reportAttributeAccessIssue]
                 _Response(
                     "Microsoft Connect Test", "http://www.msftconnecttest.com/connecttest.txt"
                 )
@@ -344,20 +344,20 @@ class TestCoreEngine:
             assert ctrl._last_captive_portal_url is None
 
             redirected_url = "http://connect.awing.vn/session?context=sample"
-            ctrl._probe_opener = _Opener(
+            ctrl._probe_opener = _Opener(  # pyright: ignore[reportAttributeAccessIssue]
                 _Response('<button id="connectToInternet">Connect</button>', redirected_url)
             )
             assert ctrl.internet_ok() is False
             assert ctrl._last_captive_portal_url == redirected_url
 
             check_url = "http://www.msftconnecttest.com/connecttest.txt"
-            ctrl._probe_opener = _Opener(
+            ctrl._probe_opener = _Opener(  # pyright: ignore[reportAttributeAccessIssue]
                 _Response('<button id="connectToInternet">Connect</button>', check_url)
             )
             assert ctrl.internet_ok() is False
             assert ctrl._last_captive_portal_url == check_url
 
-            ctrl._probe_opener = _Opener(
+            ctrl._probe_opener = _Opener(  # pyright: ignore[reportAttributeAccessIssue]
                 _Response(
                     '<button id="connectToInternet">Connect</button>', "http://evil.example/login"
                 )
@@ -687,7 +687,7 @@ class TestCoreEngine:
 
         dead = _DeadDriver()
         ctrl = BotController()
-        ctrl._warm_driver = dead
+        ctrl._warm_driver = dead  # pyright: ignore[reportAttributeAccessIssue]
         with mock.patch.object(
             type(ctrl), "is_running", new_callable=mock.PropertyMock, return_value=True
         ):
@@ -1084,53 +1084,6 @@ class TestCoreEngine:
         assert "aa:bb:cc:dd:ee:ff" not in disk_log
         assert "secret123" not in disk_log
         assert "sess999" not in disk_log
-
-
-# ---------------------------------------------------------------------------
-# UI integration tests
-# ---------------------------------------------------------------------------
-
-
-class TestUiIntegration:
-    def test_ui_initial_state_and_lock_guard(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        import tkinter as tk
-
-        from app.ui import AWINGAutoConnectApp
-
-        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
-        root = tk.Tk()
-        root.withdraw()
-        try:
-            app = AWINGAutoConnectApp(root, auto_start_bot=False)
-            assert app.controller.status == "STOPPED"
-            assert app.controller.is_running is False
-            assert app.locked is False
-            assert app._require_pin_if_locked("test action") is True
-
-            # Set PIN and lock controls; verify guard invokes PinVerifyDialog.
-            salt_hex, hash_hex = hash_pin("4321")
-            app.cfg["pin_salt"] = salt_hex
-            app.cfg["pin_hash"] = hash_hex
-            app.locked = True
-
-            fake_dlg = mock.MagicMock(verified=False)
-            with (
-                mock.patch("app.ui.PinVerifyDialog", return_value=fake_dlg) as mock_dlg,
-                mock.patch.object(root, "wait_window"),
-            ):
-                assert app._require_pin_if_locked("tắt tự động kết nối") is False
-                mock_dlg.assert_called_once()
-
-            app.locked = False
-            app._on_close_request()
-        finally:
-            try:
-                if root.winfo_exists():
-                    root.destroy()
-            except tk.TclError:
-                pass
 
 
 # ---------------------------------------------------------------------------

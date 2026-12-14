@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
 import sys
-import tkinter as tk
 from pathlib import Path
-from tkinter import messagebox
 
 # Ensure package root is importable when executed as a script or frozen .exe
 if not getattr(sys, "frozen", False):
@@ -15,8 +14,9 @@ if not getattr(sys, "frozen", False):
         sys.path.insert(0, str(_ROOT))
 
 from app.security import acquire_single_instance_mutex, release_single_instance_mutex  # noqa: E402
-from app.ui import AWINGAutoConnectApp, enable_dpi_awareness  # noqa: E402
-from app.web_ui import get_icon_path, run_web_ui  # noqa: E402
+from app.web_ui import run_web_ui  # noqa: E402
+
+TITLE = "AWING Auto-Connect"
 
 
 def _parse_args(argv: list[str]) -> argparse.Namespace:
@@ -26,17 +26,31 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def _run_tk_fallback(*, auto_start_bot: bool) -> int:
-    root = tk.Tk()
-    icon_path = get_icon_path()
-    if icon_path and sys.platform == "win32":
-        try:
-            root.iconbitmap(default=str(icon_path))
-        except Exception:
-            pass
-    AWINGAutoConnectApp(root, auto_start_bot=auto_start_bot)
-    root.mainloop()
-    return 0
+def enable_dpi_awareness() -> None:
+    """Enable Windows DPI awareness so the window renders sharply on HiDPI screens."""
+    if sys.platform != "win32":
+        return
+    try:
+        ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+        return
+    except Exception:
+        pass
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        return
+    except Exception:
+        pass
+    try:
+        ctypes.windll.user32.SetProcessDPIAware()
+    except Exception:
+        pass
+
+
+def _message_box(text: str, *, error: bool = False) -> None:
+    if sys.platform == "win32":
+        ctypes.windll.user32.MessageBoxW(None, text, TITLE, 0x10 if error else 0x40)
+    else:
+        print(text, file=sys.stderr)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -50,22 +64,22 @@ def main(argv: list[str] | None = None) -> int:
 
     mutex_handle = acquire_single_instance_mutex()
     if mutex_handle is None:
-        hidden_root = tk.Tk()
-        hidden_root.withdraw()
-        messagebox.showinfo(
-            "AWING Auto-Connect",
-            "Ứng dụng AWING Auto-Connect đang chạy rồi.\nVui lòng kiểm tra biểu tượng ở khay hệ thống hoặc cửa sổ hiện có.",
-            parent=hidden_root,
+        _message_box(
+            "Ứng dụng AWING Auto-Connect đang chạy rồi.\n"
+            "Vui lòng kiểm tra biểu tượng ở khay hệ thống hoặc cửa sổ hiện có."
         )
-        hidden_root.destroy()
         return 0
 
     try:
         try:
             return run_web_ui(auto_start_bot=auto_start_bot, start_hidden=start_hidden)
-        except Exception:
-            # Tk fallback has no system tray mode; show window normally.
-            return _run_tk_fallback(auto_start_bot=auto_start_bot)
+        except Exception as exc:
+            _message_box(
+                f"Không mở được giao diện: {exc}\n"
+                "Hãy cài Microsoft Edge WebView2 Runtime rồi mở lại ứng dụng.",
+                error=True,
+            )
+            return 1
     finally:
         release_single_instance_mutex(mutex_handle)
 

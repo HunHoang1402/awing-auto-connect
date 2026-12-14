@@ -45,7 +45,7 @@ AWING Auto-Connect interacts with an untrusted captive portal over plain HTTP an
 
 ### 7. Process and Browser Isolation (Integration Contract)
 - `app/core.py` validates configured URLs via `validate_url`, redacts logs via `redact_sensitive`, and avoids `shell=True` in all subprocess calls. To reduce reconnect latency, the bot starts Edge in a minimized window with a separate temporary profile and reuses that profile while monitoring is active. Stopping the bot closes Edge and removes the profile; the user's primary Edge profile is never opened.
-- `app/ui.py` enforces PIN verification via `verify_pin` before unlocking, changing settings, stopping a locked bot, or exiting while locked.
+- `app/web_ui.py` enforces PIN verification via `verify_pin` before unlocking, changing settings, stopping a locked bot, or exiting while locked.
 
 ### 8. Public Release Updates (`app/updater.py`)
 - Embeds a fixed public `OWNER/REPOSITORY` into each release build; the installed app does not accept an environment override for its feed and contains no GitHub credentials.
