@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "awing-auto-connect"
+dynamic = ["version"]
+description = "AWING Wi-Fi captive portal auto-connect tool for Windows"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "selenium>=4.20",
+  "pywebview>=5.1",
+  "pystray>=0.19",
+  "Pillow>=10.0",
+  "urllib3>=2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.6.0",
+  "pyright>=1.1.380",
+  "pyinstaller>=6.0",
+  "packaging>=24.0",
+  "typing_extensions>=4.12",
+  "cffi>=1.17",
+  "six>=1.16",
+]
+
+[tool.setuptools.dynamic]
+version = {attr = "app.__version__"}
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+extend-exclude = ["out", "build", "dist", "_builddeps"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.pyright]
+pythonVersion = "3.10"
+typeCheckingMode = "basic"
+include = ["app", "tests"]
+exclude = ["build", "dist", "out", "__pycache__"]
+reportMissingTypeStubs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]  # out/ holds live-router scripts (live_test.py) that must never be collected
+addopts = "-m 'not release'"
+markers = [
+  "release: checks that require a built Windows release artifact",
+]
