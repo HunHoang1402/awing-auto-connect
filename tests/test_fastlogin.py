@@ -55,7 +55,9 @@ def _fake_opener(calls, form=FORM, ignore_posts=0):
 
 
 def test_parse_login_form():
-    action, fields = fastlogin.parse_login_form(FORM)
+    parsed = fastlogin.parse_login_form(FORM)
+    assert parsed is not None
+    action, fields = parsed
     assert action == "http://192.168.200.1/login"
     assert fields["username"] == "u1" and fields["password"] == "abc"
     assert fastlogin.parse_login_form("<form></form>") is None

@@ -1,4 +1,6 @@
 import hashlib
+import http.client
+import io
 import json
 import urllib.error
 import urllib.request
@@ -13,6 +15,7 @@ API_URL = f"https://api.github.com/repos/{REPO}/releases/latest"
 DL_URL = f"https://github.com/{REPO}/releases/download/v9.0.0/{updater.SETUP_ASSET_NAME}"
 PAYLOAD = b"fake-installer-bytes"
 SHA = hashlib.sha256(PAYLOAD).hexdigest()
+_HDRS = http.client.HTTPMessage()
 
 
 def _release(tag="v9.0.0", digest=f"sha256:{SHA}", url=DL_URL, **extra):
@@ -79,9 +82,9 @@ def test_redirect_handler_allows_only_https_github_hosts():
     req = urllib.request.Request(DL_URL)
     for bad in ("http://github.com/x", "https://evil.example/x", "https://github.com.evil.io/x"):
         with pytest.raises(urllib.error.HTTPError):
-            h.redirect_request(req, None, 302, "Found", {}, bad)
+            h.redirect_request(req, io.BytesIO(), 302, "Found", _HDRS, bad)
     ok = h.redirect_request(
-        req, None, 302, "Found", {}, "https://release-assets.githubusercontent.com/x"
+        req, io.BytesIO(), 302, "Found", _HDRS, "https://release-assets.githubusercontent.com/x"
     )
     assert ok is not None
 
@@ -112,6 +115,7 @@ def test_newer_release_is_downloaded_verified_and_staged(monkeypatch):
     state = svc.state()
     assert state["status"] == "ready" and state["ready"] and state["latest_version"] == "9.0.0"
     path = svc.installer_path()
+    assert path is not None
     assert path == get_app_dir() / "updates" / updater.SETUP_ASSET_NAME
     assert path.read_bytes() == PAYLOAD
     assert not (path.parent / f"{updater.SETUP_ASSET_NAME}.part").exists()
@@ -196,7 +200,12 @@ def test_run_loop_reports_error_and_logs(monkeypatch):
     logs = []
     svc = updater.UpdateService(repository=REPO, enabled=True, on_log=logs.append)
     svc._wake.set()  # the wait after the failed pass returns at once
-    svc._on_log = lambda m: (logs.append(m), svc._stop.set())  # end the loop after one pass
+
+    def stop_after_log(message: str) -> None:
+        logs.append(message)
+        svc._stop.set()  # end the loop after one pass
+
+    svc._on_log = stop_after_log
     svc._run()
     assert svc.state()["status"] == "error" and logs
 
@@ -205,7 +214,9 @@ def test_installer_path_none_when_file_removed(monkeypatch):
     _serve(monkeypatch, _release())
     svc = _service()
     svc._check_and_stage()
-    svc.installer_path().unlink()
+    path = svc.installer_path()
+    assert path is not None
+    path.unlink()
     assert svc.installer_path() is None
 
 
