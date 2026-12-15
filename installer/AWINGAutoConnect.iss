@@ -49,15 +49,6 @@ Filename: "{app}\{#AppExeName}"; Flags: nowait; Check: ShouldRestartApplication
 function SetEnvironmentVariableW(Name, Value: String): Boolean;
   external 'SetEnvironmentVariableW@kernel32.dll stdcall';
 
-function InitializeSetup: Boolean;
-begin
-  { Setup is started by the running PyInstaller app and inherits its _PYI_* state; without
-    this the restarted app looks for the old app's deleted _MEI temp folder and fails to
-    load python DLL. }
-  SetEnvironmentVariableW('PYINSTALLER_RESET_ENVIRONMENT', '1');
-  Result := True;
-end;
-
 function ShouldRestartApplication: Boolean;
 var
   I: Integer;
@@ -66,4 +57,31 @@ begin
   for I := 1 to ParamCount do
     if CompareText(ParamStr(I), '/AWINGRESTART=1') = 0 then
       Result := True;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+begin
+  Result := '';
+  { Started by the in-app updater: the old app needs several seconds to exit. Wait for it here,
+    with visible text, instead of letting Restart Manager block the wizard (shown as "Not
+    responding") until its own timeout. }
+  if ShouldRestartApplication then
+  begin
+    WizardForm.PreparingLabel.Caption := 'Waiting for AWING Auto-Connect to close...';
+    WizardForm.PreparingLabel.Visible := True;
+    Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+      '-NoProfile -ExecutionPolicy Bypass -Command "Wait-Process -Name AWINGAutoConnect -Timeout 25 -ErrorAction SilentlyContinue"',
+      '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  end;
+end;
+
+function InitializeSetup: Boolean;
+begin
+  { Setup is started by the running PyInstaller app and inherits its _PYI_* state; without
+    this the restarted app looks for the old app's deleted _MEI temp folder and fails to
+    load python DLL. }
+  SetEnvironmentVariableW('PYINSTALLER_RESET_ENVIRONMENT', '1');
+  Result := True;
 end;
