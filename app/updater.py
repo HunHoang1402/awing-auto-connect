@@ -281,4 +281,7 @@ def launch_installer(installer_path: Path) -> None:
         close_fds=True,
         creationflags=flags,
         shell=False,
+        # Setup restarts this onefile app; without the reset the new process inherits our
+        # _PYI_* state and looks for this run's _MEI temp folder, which is gone by then.
+        env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"},
     )

@@ -246,6 +246,7 @@ def test_launch_installer_runs_silent_from_cache(monkeypatch):
     args, kwargs = calls[0]
     assert args[0] == str(exe.resolve()) and "/SILENT" in args and "/AWINGRESTART=1" in args
     assert kwargs["shell"] is False
+    assert kwargs["env"]["PYINSTALLER_RESET_ENVIRONMENT"] == "1"
 
 
 def test_launch_installer_not_on_non_windows(monkeypatch, tmp_path):

@@ -21,7 +21,9 @@ UninstallDisplayIcon={app}\{#AppExeName}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-CloseApplications=yes
+; force: the updater starts Setup while the old app is still exiting; without it Setup
+; shows "unable to close applications" and waits for a click.
+CloseApplications=force
 RestartApplications=no
 CloseApplicationsFilter={#AppExeName}
 DisableWelcomePage=yes
@@ -44,6 +46,18 @@ Name: "{autodesktop}\AWING Auto-Connect"; Filename: "{app}\{#AppExeName}"; Tasks
 Filename: "{app}\{#AppExeName}"; Flags: nowait; Check: ShouldRestartApplication
 
 [Code]
+function SetEnvironmentVariableW(Name, Value: String): Boolean;
+  external 'SetEnvironmentVariableW@kernel32.dll stdcall';
+
+function InitializeSetup: Boolean;
+begin
+  { Setup is started by the running PyInstaller app and inherits its _PYI_* state; without
+    this the restarted app looks for the old app's deleted _MEI temp folder and fails to
+    load python DLL. }
+  SetEnvironmentVariableW('PYINSTALLER_RESET_ENVIRONMENT', '1');
+  Result := True;
+end;
+
 function ShouldRestartApplication: Boolean;
 var
   I: Integer;
