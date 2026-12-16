@@ -36,7 +36,11 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Tạo biểu tượng trên Desktop"; GroupDescription: "Lối tắt:"; Flags: unchecked
 
 [Files]
-Source: "..\dist\AWINGAutoConnect.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\AWINGAutoConnect\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[InstallDelete]
+; Drop the previous version's libraries so an upgrade never mixes old and new files.
+Type: filesandordirs; Name: "{app}\_internal"
 
 [Icons]
 Name: "{autoprograms}\AWING Auto-Connect"; Filename: "{app}\{#AppExeName}"

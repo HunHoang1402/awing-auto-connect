@@ -4,6 +4,7 @@
 - Theo dõi v1.2.2 (đã phát hành, bản `dist` đang chạy) dùng thực tế vài phiên. Thử thêm trên app thật: cảnh báo cam khi tự động kết nối TẮT + phiên < 2 phút, công tắc "Đăng nhập HTTP" (lưu qua lần mở lại). Số liệu từ 1.2.1: lấy thêm mẫu từ `app.log` (không báo nhầm mất mạng, không lần nào phải rơi sang Edge dự phòng). Số mẫu đã có: 1.2.1 độ trễ phát hiện ~1 giây (5 chu kỳ, `out/measure_detect.py`), mất mạng thật 19–29 giây; 1.2.0 độ trễ ~3,4 giây, thời gian kết nối lại 5 mẫu sạch 18,0/16,4/26,4/19,1/26,6 giây (trung bình 21,3); 1.1.17 14 mẫu trung bình ~22 giây; 1.1.16 (Edge) ~31,6 giây từ 3 mẫu.
 
 ## Next
+- Mục 6 `onedir` đã code + build thử (commit riêng, CHƯA phát hành, chưa là 1.2.7): cần thử thật trên máy: cài đè lên bản 1.2.6 `onefile` bằng bộ cài mới (sẽ đóng app đang chạy) và mở lại từ khay; đo số tiến trình và RAM. Lưu ý `dist/AWINGAutoConnect.exe.sha256` giờ chỉ là hash của exe khởi động nhỏ, bản phát hành vẫn xác thực bằng digest của Setup.
 - Cân nhắc Windows Job Object để Edge con tự chết khi app bị tắt cưỡng bức (chỉ còn liên quan khi HTTP thất bại và Edge dự phòng chạy).
 - Thử trên app thật: cảnh báo cam, công tắc "Đăng nhập HTTP", nút Update (cần người dùng thao tác).
 

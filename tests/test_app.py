@@ -40,7 +40,7 @@ from app.security import (
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DIST_DIR = REPO_ROOT / "dist"
-EXE_PATH = DIST_DIR / "AWINGAutoConnect.exe"
+EXE_PATH = DIST_DIR / "AWINGAutoConnect" / "AWINGAutoConnect.exe"
 SHA256_PATH = DIST_DIR / "AWINGAutoConnect.exe.sha256"
 
 
@@ -1253,11 +1253,11 @@ class TestPackagingAndSmoke:
 
         proc = subprocess.Popen(
             [str(EXE_PATH)],
-            cwd=str(DIST_DIR),
+            cwd=str(EXE_PATH.parent),
             env=env,
         )
         try:
-            # PyInstaller onefile unpacks to _MEI temp dir and starts the web UI.
+            # onedir: starts the web UI straight from the install folder.
             time.sleep(4.0)
             rc = proc.poll()
             assert rc is None, f"AWINGAutoConnect.exe exited prematurely with code {rc}"
