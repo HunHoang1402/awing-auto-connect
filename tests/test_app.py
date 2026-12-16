@@ -1112,6 +1112,26 @@ class TestWebUIBridge:
         finally:
             bridge.shutdown()
 
+    def test_tray_hide_pauses_page_and_tolerates_missing_webview(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from app.web_ui import WebUIBridge
+
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+        bridge = WebUIBridge(auto_start_bot=False)
+        try:
+            win = mock.Mock(native=None)  # no WebView2 control: suspend must be a silent no-op
+            bridge.attach_window(win)
+            bridge._set_tray_window_hidden(True)
+            bridge._set_tray_window_hidden(False)
+            calls = [c.args[0] for c in win.evaluate_js.call_args_list]
+            assert calls == [
+                "window.__setPaused && window.__setPaused(true)",
+                "window.__setPaused && window.__setPaused(false)",
+            ]
+        finally:
+            bridge.shutdown()
+
     def test_fast_login_toggle_saves_and_keeps_value_when_omitted(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

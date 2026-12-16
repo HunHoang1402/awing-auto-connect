@@ -151,12 +151,40 @@ class WebUIBridge:
     def _set_tray_window_hidden(self, hidden: bool) -> None:
         self._tray_window_hidden = hidden
         self._refresh_tray_menu()
+        # Resume before talking to the page, suspend only after it has been told to pause.
+        if not hidden:
+            self._suspend_webview(False)
         try:
             if self._window is not None:
                 flag = "true" if hidden else "false"
                 self._window.evaluate_js(f"window.__setPaused && window.__setPaused({flag})")
         except Exception:
             pass  # page not loaded yet; JS starts un-paused
+        if hidden:
+            self._suspend_webview(True)
+
+    def _suspend_webview(self, suspend: bool) -> None:
+        """Suspend/resume the WebView2 renderer so a tray-hidden window gives its RAM back.
+
+        Best effort: needs the window hidden (WebView2 requirement) and silently does nothing
+        when the control isn't available. WebView2 also resumes by itself when shown again.
+        """
+        try:
+            wv = getattr(getattr(self._window, "native", None), "webview", None)
+            core = getattr(wv, "CoreWebView2", None)
+            if wv is None or core is None:
+                return
+            from System import Func, Object  # type: ignore  # pythonnet
+
+            def _call() -> None:
+                if suspend:
+                    core.TrySuspend()
+                else:
+                    core.Resume()
+
+            wv.Invoke(Func[Object](lambda: _call()))
+        except Exception:
+            pass
 
     def _refresh_tray_menu(self) -> None:
         icon = self._tray_icon
@@ -684,6 +712,7 @@ def _start_tray(bridge: WebUIBridge, window: Any, icon_path: Path | None):
             if bridge.controller.is_running and bridge.locked and bridge._has_pin():
                 try:
                     window.show()
+                    bridge._set_tray_window_hidden(False)
                 except Exception:
                     pass
                 try:
@@ -708,6 +737,7 @@ def _start_tray(bridge: WebUIBridge, window: Any, icon_path: Path | None):
                 # Locked: show window so user can enter PIN via existing flow.
                 try:
                     window.show()
+                    bridge._set_tray_window_hidden(False)
                 except Exception:
                     pass
                 try:
