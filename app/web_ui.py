@@ -7,6 +7,7 @@ import ctypes
 import os
 import sys
 import threading
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -48,18 +49,18 @@ def get_icon_path() -> Path | None:
 
 
 def _apply_win32_chrome(hwnd: int, icon_path: Path | None) -> None:
-    """Apply Windows 11 dark titlebar and custom window icon to a native HWND."""
+    """Apply Windows 11 light titlebar and custom window icon to a native HWND."""
     if sys.platform != "win32" or not hwnd:
         return
     try:
-        value = ctypes.c_int(1)
-        res = ctypes.windll.dwmapi.DwmSetWindowAttribute(
-            hwnd, 20, ctypes.byref(value), ctypes.sizeof(value)
-        )
-        if res != 0:
-            ctypes.windll.dwmapi.DwmSetWindowAttribute(
-                hwnd, 19, ctypes.byref(value), ctypes.sizeof(value)
-            )
+        dwm = ctypes.windll.dwmapi
+        value = ctypes.c_int(0)  # 0 = light title bar (UI is light)
+        if dwm.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(value), ctypes.sizeof(value)) != 0:
+            dwm.DwmSetWindowAttribute(hwnd, 19, ctypes.byref(value), ctypes.sizeof(value))
+        # Windows 11: caption colour/text colour (COLORREF 0x00BBGGRR) to match the page.
+        for attr, colour in ((35, 0x00FBFAFA), (36, 0x00221B1B)):
+            c = ctypes.c_int(colour)
+            dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(c), ctypes.sizeof(c))
     except Exception:
         pass
 
@@ -108,6 +109,8 @@ class WebUIBridge:
         self._window: Any = None
         self._tray_icon: Any = None
         self._tray_window_hidden = False
+        self._webview_paused = False
+        self._repaint_timers: list[threading.Timer] = []
         self._allow_close = False
         self._auto_start_bot = auto_start_bot
 
@@ -151,40 +154,88 @@ class WebUIBridge:
     def _set_tray_window_hidden(self, hidden: bool) -> None:
         self._tray_window_hidden = hidden
         self._refresh_tray_menu()
-        # Resume before talking to the page, suspend only after it has been told to pause.
+        # Only talk to the WebView when the state really changes: a visible window that was
+        # never paused/suspended must not get cross-thread Resume()/Suspend calls.
+        if hidden == self._webview_paused:
+            return
+        self._webview_paused = hidden
+        self._suspend_webview(hidden)  # the page pauses itself (document.hidden)
         if not hidden:
-            self._suspend_webview(False)
-        try:
-            if self._window is not None:
-                flag = "true" if hidden else "false"
-                self._window.evaluate_js(f"window.__setPaused && window.__setPaused({flag})")
-        except Exception:
-            pass  # page not loaded yet; JS starts un-paused
-        if hidden:
-            self._suspend_webview(True)
+            self._schedule_repaint()  # a resumed WebView2 sometimes draws only part of the page
 
-    def _suspend_webview(self, suspend: bool) -> None:
-        """Suspend/resume the WebView2 renderer so a tray-hidden window gives its RAM back.
-
-        Best effort: needs the window hidden (WebView2 requirement) and silently does nothing
-        when the control isn't available. WebView2 also resumes by itself when shown again.
-        """
+    def _on_webview_ui(self, fn: Callable[[Any, Any], None]) -> None:
+        """Run fn(webview_control, core_webview2) on the WinForms UI thread. Best effort."""
         try:
             wv = getattr(getattr(self._window, "native", None), "webview", None)
-            core = getattr(wv, "CoreWebView2", None)
-            if wv is None or core is None:
+            if wv is None:
                 return
             from System import Func, Object  # type: ignore  # pythonnet
 
-            def _call() -> None:
-                if suspend:
-                    core.TrySuspend()
-                else:
-                    core.Resume()
+            def _run() -> None:
+                try:
+                    # CoreWebView2 may only be read on the UI thread (it throws anywhere else).
+                    core = wv.CoreWebView2
+                    if core is not None:
+                        fn(wv, core)
+                except Exception:
+                    pass
 
-            wv.Invoke(Func[Object](lambda: _call()))
+            # BeginInvoke (fire and forget), never Invoke: Invoke blocks this thread while it holds
+            # the GIL, and the UI thread needs the GIL to run pywebview's Python event handlers
+            # (resize/restored) -> deadlock ("Not Responding").
+            wv.BeginInvoke(Func[Object](lambda: _run()))
         except Exception:
             pass
+
+    def _suspend_webview(self, suspend: bool) -> None:
+        """Suspend/resume the WebView2 renderer so a tray-hidden window gives its RAM back
+        (~540 MB -> ~190 MB in total measured). WebView2 only suspends while its controller's
+        IsVisible is false, and the WinForms control doesn't expose the controller, so it is
+        reached by reflection (pywebview internals; any failure just means no saving)."""
+
+        def _apply(wv: Any, core: Any) -> None:
+            from System.Reflection import BindingFlags  # type: ignore  # pythonnet
+
+            flags = BindingFlags.NonPublic | BindingFlags.Instance
+            controller = wv.GetType().GetField("_coreWebView2Controller", flags).GetValue(wv)
+            if suspend:
+                controller.IsVisible = False
+                core.TrySuspendAsync()
+            else:
+                core.Resume()
+                controller.IsVisible = True
+
+        self._on_webview_ui(_apply)
+
+    def _on_window_restored(self) -> None:
+        """pywebview 'restored' event. After minimize -> restore WebView2 can stay blank (only the
+        window background shows); redraw it a few times, since a single early try is not always
+        enough. Only Python events trigger it: letting the page ask (visibilitychange) loops,
+        because the redraw itself changes the page's visibility."""
+        self._schedule_repaint()
+
+    def _schedule_repaint(self) -> None:
+        with self._lock:
+            for old_timer in self._repaint_timers:
+                old_timer.cancel()
+            self._repaint_timers = [
+                threading.Timer(delay, self._repaint_webview) for delay in (0.4, 1.2, 2.5, 4.0)
+            ]
+            for timer in self._repaint_timers:
+                timer.daemon = True
+                timer.start()
+
+    def _repaint_webview(self) -> None:
+        def _redraw(wv: Any, _core: Any) -> None:
+            # Both nudges force WebView2 to present a new frame (each fixed it in tests, neither
+            # alone every time): toggle the control's visibility, then change its size by 1 px.
+            wv.Visible = False
+            wv.Visible = True
+            size = wv.Size
+            wv.Size = type(size)(size.Width - 1, size.Height - 1)
+            wv.Size = size
+
+        self._on_webview_ui(_redraw)
 
     def _refresh_tray_menu(self) -> None:
         icon = self._tray_icon
@@ -794,7 +845,7 @@ def run_web_ui(auto_start_bot: bool = False, start_hidden: bool = False) -> int:
         height=820,
         min_size=(440, 720),
         resizable=True,
-        background_color="#060B18",
+        background_color="#FAFAFB",
         hidden=bool(start_hidden),
     )
     if window is None:
@@ -818,9 +869,12 @@ def run_web_ui(auto_start_bot: bool = False, start_hidden: bool = False) -> int:
         return bridge.on_closing()
 
     window.events.closing += _on_closing
+
+    window.events.restored += bridge._on_window_restored
     bridge._set_tray_window_hidden(bool(start_hidden))
-    # The page loads after this call; re-send the state so a hidden start doesn't poll.
-    window.events.loaded += lambda: bridge._set_tray_window_hidden(bridge._tray_window_hidden)
+    if start_hidden:
+        # The page loads after this call; re-send the state so a hidden start doesn't poll.
+        window.events.loaded += lambda: bridge._suspend_webview(True)
 
     def _on_started() -> None:
         # Apply Windows 11 dark titlebar + custom Wi-Fi shield icon once window exists

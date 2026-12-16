@@ -533,22 +533,17 @@
     } catch (e) {}
   }
 
-  // Blur only while hovered/focused; stop polling while hidden to tray (html.paused, set by Python).
+  // While the window is hidden/minimized the page stops polling and its infinite animations
+  // (html.paused). The page knows by itself (document.hidden), so Python never has to call in.
   const root = document.documentElement;
-  let hovered = false;
-  const updateIdle = () => root.classList.toggle("idle", !(hovered || document.hasFocus()));
-  root.addEventListener("mouseenter", () => { hovered = true; updateIdle(); });
-  root.addEventListener("mouseleave", () => { hovered = false; updateIdle(); });
-  window.addEventListener("focus", updateIdle);
-  window.addEventListener("blur", updateIdle);
-  updateIdle();
-
-  window.__setPaused = (paused) => {
-    root.classList.toggle("paused", !!paused);
-    if (!paused) syncState();
+  const syncPaused = () => {
+    root.classList.toggle("paused", document.hidden);
+    if (!document.hidden) syncState();
   };
+  document.addEventListener("visibilitychange", syncPaused);
+  syncPaused();
 
   window.addEventListener("pywebviewready", () => {
     syncState();
-    setInterval(() => { if (!root.classList.contains("paused")) syncState(); }, 1200);
+    setInterval(() => { if (!document.hidden) syncState(); }, 1200);
   });

@@ -1112,7 +1112,7 @@ class TestWebUIBridge:
         finally:
             bridge.shutdown()
 
-    def test_tray_hide_pauses_page_and_tolerates_missing_webview(
+    def test_tray_hide_suspends_webview_once_per_state_change(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from app.web_ui import WebUIBridge
@@ -1120,15 +1120,16 @@ class TestWebUIBridge:
         monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
         bridge = WebUIBridge(auto_start_bot=False)
         try:
-            win = mock.Mock(native=None)  # no WebView2 control: suspend must be a silent no-op
+            win = mock.Mock(native=None)  # no WebView2 control: every WebView call is a no-op
             bridge.attach_window(win)
+            calls: list[bool] = []
+            monkeypatch.setattr(bridge, "_suspend_webview", calls.append)
+            bridge._set_tray_window_hidden(False)  # visible window, never paused: no WebView call
             bridge._set_tray_window_hidden(True)
+            bridge._set_tray_window_hidden(True)  # unchanged: ignored
             bridge._set_tray_window_hidden(False)
-            calls = [c.args[0] for c in win.evaluate_js.call_args_list]
-            assert calls == [
-                "window.__setPaused && window.__setPaused(true)",
-                "window.__setPaused && window.__setPaused(false)",
-            ]
+            assert calls == [True, False]
+            win.evaluate_js.assert_not_called()  # never block on the page from Python
         finally:
             bridge.shutdown()
 
