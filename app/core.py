@@ -18,13 +18,11 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import UUID
 
-from selenium import webdriver
-from selenium.common.exceptions import TimeoutException
-from selenium.webdriver.common.by import By
-from selenium.webdriver.edge.options import Options
-from selenium.webdriver.edge.service import Service as EdgeService
+if TYPE_CHECKING:  # selenium (~13 MB) is only imported when the Edge fallback actually runs
+    from selenium.webdriver.edge.options import Options
 
 from app.fastlogin import fast_login
 from app.security import (
@@ -39,12 +37,13 @@ VALID_STATUSES = frozenset({"STOPPED", "WATCHING", "CONNECTED", "RECONNECTING", 
 
 # The active button is <button id="connectToInternet"><span>KẾT NỐI INTERNET (INTERNET ACCESS)</span></button>;
 # while counting down it says "... SAU (CONNECTING IN) 3S".
+# Locator strategies are selenium's By.ID / By.CSS_SELECTOR / By.XPATH string values.
 BUTTON_SELECTORS = (
-    (By.ID, "connectToInternet"),
-    (By.ID, "acceptconnection_BannerOverflow"),
-    (By.CSS_SELECTOR, "button.connect-button"),
-    (By.XPATH, "//button[contains(., 'KẾT NỐI INTERNET')]"),
-    (By.XPATH, "//a[contains(., 'KẾT NỐI INTERNET')]"),
+    ("id", "connectToInternet"),
+    ("id", "acceptconnection_BannerOverflow"),
+    ("css selector", "button.connect-button"),
+    ("xpath", "//button[contains(., 'KẾT NỐI INTERNET')]"),
+    ("xpath", "//a[contains(., 'KẾT NỐI INTERNET')]"),
 )
 READY_BUTTON_PROBE = r"""
 const candidates = new Set(document.querySelectorAll(
@@ -247,6 +246,8 @@ def build_edge_options(profile_dir: str | None = None, *, headless: bool = False
     if profile_dir is None:
         profile_dir = tempfile.mkdtemp(prefix="awing_edge_")
 
+    from selenium.webdriver.edge.options import Options
+
     opts = Options()
     # Disable Edge's HTTPS-First / Automatic HTTPS warning modal on plain HTTP portals.
     opts.add_argument(
@@ -300,7 +301,7 @@ def click_continue_to_site_dom(
         "//button[contains(., 'Tiếp tục truy cập trang web')]",
     )
     for sel in dom_selectors:
-        by = By.CSS_SELECTOR if sel.startswith("#") else By.XPATH
+        by = "css selector" if sel.startswith("#") else "xpath"
         try:
             elements = driver.find_elements(by, sel)
         except Exception:
@@ -912,6 +913,9 @@ class BotController:
             self._set_countdown(0, "")
 
     def _create_driver(self, opts: Options):
+        from selenium import webdriver
+        from selenium.webdriver.edge.service import Service as EdgeService
+
         service = EdgeService()
         service.creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         with _direct_local_proxy_env():
@@ -993,6 +997,8 @@ class BotController:
                 profile_dir = tempfile.mkdtemp(prefix="awing_edge_")
                 opts = build_edge_options(profile_dir=profile_dir, headless=self._headless)
                 driver = self._create_driver(opts)
+
+            from selenium.common.exceptions import TimeoutException
 
             if not self._headless:
                 window_action = getattr(

@@ -151,6 +151,12 @@ class WebUIBridge:
     def _set_tray_window_hidden(self, hidden: bool) -> None:
         self._tray_window_hidden = hidden
         self._refresh_tray_menu()
+        try:
+            if self._window is not None:
+                flag = "true" if hidden else "false"
+                self._window.evaluate_js(f"window.__setPaused && window.__setPaused({flag})")
+        except Exception:
+            pass  # page not loaded yet; JS starts un-paused
 
     def _refresh_tray_menu(self) -> None:
         icon = self._tray_icon
@@ -783,6 +789,8 @@ def run_web_ui(auto_start_bot: bool = False, start_hidden: bool = False) -> int:
 
     window.events.closing += _on_closing
     bridge._set_tray_window_hidden(bool(start_hidden))
+    # The page loads after this call; re-send the state so a hidden start doesn't poll.
+    window.events.loaded += lambda: bridge._set_tray_window_hidden(bridge._tray_window_hidden)
 
     def _on_started() -> None:
         # Apply Windows 11 dark titlebar + custom Wi-Fi shield icon once window exists

@@ -47,10 +47,8 @@
   .orb {
     position: absolute;
     border-radius: 50%;
-    filter: blur(72px);
     opacity: 0.58;
     transition: background 0.8s ease, opacity 0.8s ease;
-    will-change: transform;
   }
 
   .orb-1 {
@@ -59,7 +57,6 @@
     top: -70px;
     left: -60px;
     background: radial-gradient(circle, #0EA5E9 0%, rgba(14, 165, 233, 0) 70%);
-    animation: floatOrb1 14s ease-in-out infinite alternate;
   }
 
   .orb-2 {
@@ -69,7 +66,6 @@
     right: -90px;
     background: radial-gradient(circle, #10B981 0%, rgba(16, 185, 129, 0) 70%);
     opacity: 0.36;
-    animation: floatOrb2 16s ease-in-out infinite alternate;
   }
 
   .orb-3 {
@@ -79,7 +75,6 @@
     left: 40px;
     background: radial-gradient(circle, #6366F1 0%, rgba(99, 102, 241, 0) 70%);
     opacity: 0.42;
-    animation: floatOrb3 18s ease-in-out infinite alternate;
   }
 
   body.state-connected .orb-2,
@@ -87,17 +82,14 @@
     opacity: 0.65;
   }
 
-  @keyframes floatOrb1 {
-    from { transform: translate(0, 0) scale(1); }
-    to { transform: translate(28px, 22px) scale(1.08); }
+  /* Blur only while the pointer is in the window or it has focus (JS toggles html.idle);
+     html.paused = window hidden to tray: also stop the infinite animations. */
+  html.idle * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
-  @keyframes floatOrb2 {
-    from { transform: translate(0, 0) scale(1); }
-    to { transform: translate(-24px, -28px) scale(1.06); }
-  }
-  @keyframes floatOrb3 {
-    from { transform: translate(0, 0) scale(1); }
-    to { transform: translate(22px, -18px) scale(1.07); }
+  html.paused * {
+    animation-play-state: paused !important;
   }
 
   /* App Shell */

@@ -129,6 +129,18 @@ def test_same_or_older_version_is_current(monkeypatch):
     assert svc.installer_path() is None
 
 
+def test_current_version_removes_stale_installer_and_part(monkeypatch):
+    update_dir = get_app_dir() / "updates"
+    update_dir.mkdir(parents=True)
+    keep = update_dir / "other.txt"
+    keep.write_text("x")
+    (update_dir / updater.SETUP_ASSET_NAME).write_bytes(b"old")
+    (update_dir / f"{updater.SETUP_ASSET_NAME}.part").write_bytes(b"half")
+    _serve(monkeypatch, _release(tag=f"v{updater.__version__}"))
+    _service()._check_and_stage()
+    assert [p.name for p in update_dir.iterdir()] == ["other.txt"]
+
+
 def test_sha_mismatch_rejects_and_leaves_nothing(monkeypatch):
     _serve(monkeypatch, _release(), dl_body=b"tampered")
     svc = _service()

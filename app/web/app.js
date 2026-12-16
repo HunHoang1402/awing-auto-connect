@@ -533,7 +533,22 @@
     } catch (e) {}
   }
 
+  // Blur only while hovered/focused; stop polling while hidden to tray (html.paused, set by Python).
+  const root = document.documentElement;
+  let hovered = false;
+  const updateIdle = () => root.classList.toggle("idle", !(hovered || document.hasFocus()));
+  root.addEventListener("mouseenter", () => { hovered = true; updateIdle(); });
+  root.addEventListener("mouseleave", () => { hovered = false; updateIdle(); });
+  window.addEventListener("focus", updateIdle);
+  window.addEventListener("blur", updateIdle);
+  updateIdle();
+
+  window.__setPaused = (paused) => {
+    root.classList.toggle("paused", !!paused);
+    if (!paused) syncState();
+  };
+
   window.addEventListener("pywebviewready", () => {
     syncState();
-    setInterval(syncState, 1200);
+    setInterval(() => { if (!root.classList.contains("paused")) syncState(); }, 1200);
   });

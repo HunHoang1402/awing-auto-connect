@@ -178,6 +178,7 @@ class UpdateService:
             raise ValueError("Latest release must be a published stable release.")
         tag = str(release.get("tag_name", ""))
         if _version_key(tag) <= _version_key(__version__):
+            self._remove_stale_downloads()
             self._set_state(
                 status="current",
                 latest_version=tag,
@@ -223,6 +224,15 @@ class UpdateService:
                 ready=True,
             )
         self._log(f"Bản cập nhật {latest} đã tải và kiểm tra SHA-256 thành công.")
+
+    def _remove_stale_downloads(self) -> None:
+        """Already on the latest version: any staged installer is obsolete (~57 MB)."""
+        update_dir = get_app_dir() / "updates"
+        for name in (SETUP_ASSET_NAME, f"{SETUP_ASSET_NAME}.part"):
+            try:
+                (update_dir / name).unlink(missing_ok=True)
+            except OSError:
+                pass
 
     def _download_and_verify(self, url: str, expected_sha256: str) -> Path:
         update_dir = get_app_dir() / "updates"
