@@ -5,7 +5,7 @@
 
 ## Next
 - Người dùng thử trên bản cài thật: thu nhỏ/mở lại, ẩn khay (mới thử trên bản dev), hộp thoại PIN ở giao diện sáng.
-- Thử nút sáng/tối trên bản cài thật (1.2.8): thu nhỏ/mở lại ở chế độ tối, hộp thoại PIN. Cân nhắc đổi nhãn/ẩn 2 ô "Chu kỳ kiểm tra" và "Chờ trước khi bấm" (gần như không còn tác dụng với đăng nhập HTTP).
+- Thử nút sáng/tối trên bản cài thật (1.2.8): thu nhỏ/mở lại ở chế độ tối, hộp thoại PIN. Đã đổi nhãn 2 ô ("Chờ tối đa giữa các lần thử lại", "Chờ trước khi bấm (Edge dự phòng)") trong commit sau 1.2.8, chờ phát hành 1.2.9.
 - Cân nhắc Windows Job Object để Edge con tự chết khi app bị tắt cưỡng bức (chỉ còn liên quan khi HTTP thất bại và Edge dự phòng chạy).
 - Thử trên app thật: cảnh báo cam, công tắc "Đăng nhập HTTP", nút Update (cần người dùng thao tác).
 
