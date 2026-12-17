@@ -48,21 +48,29 @@ def get_icon_path() -> Path | None:
     return None
 
 
-def _apply_win32_chrome(hwnd: int, icon_path: Path | None) -> None:
-    """Apply Windows 11 light titlebar and custom window icon to a native HWND."""
+def _set_titlebar(hwnd: int, dark: bool) -> None:
+    """Match the native title bar to the page theme (Windows 10 1809+/11)."""
     if sys.platform != "win32" or not hwnd:
         return
     try:
         dwm = ctypes.windll.dwmapi
-        value = ctypes.c_int(0)  # 0 = light title bar (UI is light)
+        value = ctypes.c_int(1 if dark else 0)
         if dwm.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(value), ctypes.sizeof(value)) != 0:
             dwm.DwmSetWindowAttribute(hwnd, 19, ctypes.byref(value), ctypes.sizeof(value))
-        # Windows 11: caption colour/text colour (COLORREF 0x00BBGGRR) to match the page.
-        for attr, colour in ((35, 0x00FBFAFA), (36, 0x00221B1B)):
+        # Windows 11: caption / text colour (COLORREF 0x00BBGGRR) to match the page.
+        colours = ((35, 0x00251C14), (36, 0x00F8F4F1)) if dark else ((35, 0x00FBFAFA), (36, 0x00221B1B))
+        for attr, colour in colours:
             c = ctypes.c_int(colour)
             dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(c), ctypes.sizeof(c))
     except Exception:
         pass
+
+
+def _apply_win32_chrome(hwnd: int, icon_path: Path | None, dark: bool = False) -> None:
+    """Apply the Windows title bar theme and the custom window icon to a native HWND."""
+    if sys.platform != "win32" or not hwnd:
+        return
+    _set_titlebar(hwnd, dark)
 
     if icon_path and icon_path.is_file():
         try:
@@ -94,6 +102,9 @@ def _find_window_hwnd(title: str) -> int:
         return int(ctypes.windll.user32.FindWindowW(None, title) or 0)
     except Exception:
         return 0
+
+
+WINDOW_TITLE = "AWING Auto-Connect"
 
 
 class WebUIBridge:
@@ -436,6 +447,15 @@ class WebUIBridge:
     # ------------------------------------------------------------------
     # JS-to-Python API (exposed via pywebview js_api)
     # ------------------------------------------------------------------
+    def set_theme(self, mode: str) -> dict[str, Any]:
+        """Remember the light/dark choice and restyle the native title bar."""
+        if mode not in ("light", "dark"):
+            return {"ok": False}
+        self.cfg["theme"] = mode
+        self._safe_save_config()
+        _set_titlebar(_find_window_hwnd(WINDOW_TITLE), mode == "dark")
+        return {"ok": True}
+
     def get_state(self) -> dict[str, Any]:
         with self._lock:
             autostart = self._get_autostart_cached(refresh=False)
@@ -465,6 +485,7 @@ class WebUIBridge:
                 "wait_before_click": self.controller.config.wait_before_click,
                 "autostart": autostart,
                 "close_to_tray": self.cfg.get("close_to_tray", True),
+                "theme": "dark" if self.cfg.get("theme") == "dark" else "light",
                 "fast_login": self.controller.config.fast_login,
                 "checking_network": bool(self.cfg.get("_checking_network", False)),
                 "logs": list(self._logs),
@@ -834,8 +855,9 @@ def run_web_ui(auto_start_bot: bool = False, start_hidden: bool = False) -> int:
     import webview  # Imported lazily
 
     bridge = WebUIBridge(auto_start_bot=auto_start_bot)
-    title = "AWING Auto-Connect"
+    title = WINDOW_TITLE
     icon_path = get_icon_path()
+    dark = bridge.cfg.get("theme") == "dark"
 
     window = webview.create_window(
         title=title,
@@ -845,7 +867,7 @@ def run_web_ui(auto_start_bot: bool = False, start_hidden: bool = False) -> int:
         height=820,
         min_size=(440, 720),
         resizable=True,
-        background_color="#FAFAFB",
+        background_color="#0F1620" if dark else "#FAFAFB",
         hidden=bool(start_hidden),
     )
     if window is None:
@@ -881,7 +903,7 @@ def run_web_ui(auto_start_bot: bool = False, start_hidden: bool = False) -> int:
         for _ in range(25):
             hwnd = _find_window_hwnd(title)
             if hwnd:
-                _apply_win32_chrome(hwnd, icon_path)
+                _apply_win32_chrome(hwnd, icon_path, dark)
                 break
             threading.Event().wait(0.08)
         tray_icon["icon"] = _start_tray(bridge, window, icon_path)

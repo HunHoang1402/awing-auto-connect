@@ -20,6 +20,8 @@
     logs: [],
   };
   let settingsDirty = false;
+  let themeLocked = 0;
+  function applyTheme(mode) { document.documentElement.dataset.theme = mode === "dark" ? "dark" : "light"; }
   let settingsSaveTimer = null;
   let settingsSavePending = false;
   let settingsSaveInProgress = false;
@@ -131,6 +133,8 @@
     mainUpdateBtn.disabled = !update.ready;
     mainUpdateBtn.classList.toggle("primary", Boolean(update.ready));
     document.getElementById("mainUpdateLabel").textContent = update.ready ? "Update" : "Đang tải bản mới...";
+
+    if (Date.now() - themeLocked > 3000) applyTheme(s.theme);
 
     // Settings inputs (don't clobber while user is editing)
     if (!settingsDirty) {
@@ -417,6 +421,12 @@
 
   document.getElementById("toggleLockBtn").addEventListener("click", handleToggleLock);
   document.getElementById("headerLockPill").addEventListener("click", handleToggleLock);
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const mode = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(mode);
+    themeLocked = Date.now();
+    window.pywebview.api.set_theme(mode);
+  });
 
   // Settings steppers & switch
   function scheduleSettingsSave() {

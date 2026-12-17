@@ -1133,6 +1133,27 @@ class TestWebUIBridge:
         finally:
             bridge.shutdown()
 
+    def test_set_theme_persists_and_rejects_unknown_mode(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from app.web_ui import WebUIBridge
+
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+        bridge = WebUIBridge(auto_start_bot=False)
+        try:
+            assert bridge.get_state()["theme"] == "light"
+            assert bridge.set_theme("dark") == {"ok": True}
+            assert bridge.get_state()["theme"] == "dark"
+            assert bridge.set_theme("neon") == {"ok": False}
+            assert bridge.get_state()["theme"] == "dark"
+        finally:
+            bridge.shutdown()
+        again = WebUIBridge(auto_start_bot=False)  # a fresh start reads the saved choice
+        try:
+            assert again.get_state()["theme"] == "dark"
+        finally:
+            again.shutdown()
+
     def test_fast_login_toggle_saves_and_keeps_value_when_omitted(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

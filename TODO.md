@@ -5,7 +5,7 @@
 
 ## Next
 - Người dùng thử trên bản cài thật: thu nhỏ/mở lại, ẩn khay (mới thử trên bản dev), hộp thoại PIN ở giao diện sáng.
-- Nút chuyển sáng/tối (người dùng yêu cầu 2026-12-17): đang làm.
+- Nút chuyển sáng/tối đã code + thử trên bản dev (chưa phát hành, cần 1.2.8): chưa thử trên bản cài thật, chưa kiểm tra thu nhỏ/mở lại ở chế độ tối.
 - Cân nhắc Windows Job Object để Edge con tự chết khi app bị tắt cưỡng bức (chỉ còn liên quan khi HTTP thất bại và Edge dự phòng chạy).
 - Thử trên app thật: cảnh báo cam, công tắc "Đăng nhập HTTP", nút Update (cần người dùng thao tác).
 
