@@ -5,11 +5,12 @@
 
 ## Next
 - Người dùng thử trên bản cài thật: thu nhỏ/mở lại, ẩn khay (mới thử trên bản dev), hộp thoại PIN ở giao diện sáng.
-- Nút chuyển sáng/tối đã code + thử trên bản dev (chưa phát hành, cần 1.2.8): chưa thử trên bản cài thật, chưa kiểm tra thu nhỏ/mở lại ở chế độ tối.
+- Thử nút sáng/tối trên bản cài thật (1.2.8): thu nhỏ/mở lại ở chế độ tối, hộp thoại PIN. Cân nhắc đổi nhãn/ẩn 2 ô "Chu kỳ kiểm tra" và "Chờ trước khi bấm" (gần như không còn tác dụng với đăng nhập HTTP).
 - Cân nhắc Windows Job Object để Edge con tự chết khi app bị tắt cưỡng bức (chỉ còn liên quan khi HTTP thất bại và Edge dự phòng chạy).
 - Thử trên app thật: cảnh báo cam, công tắc "Đăng nhập HTTP", nút Update (cần người dùng thao tác).
 
 ## Done
+- 2026-12-17: Phát hành **v1.2.8** (latest; Setup SHA-256 `bfe65494…8ed7`, khớp digest GitHub; commit `5784652`, build từ bản clone sạch): thêm nút chuyển sáng/tối. 142 test, ruff, pyright sạch; exe build `--help` thoát 0, bundle có theme tối. Chưa thử Update thật 1.2.7 → 1.2.8.
 - 2026-12-17: Thử Update thật 1.2.6 (onefile) → 1.2.7 (onedir) trên chính app đã cài của người dùng (bot BẬT): app tự tải 1.2.7 (40 010 791 byte), bấm Update 09:13:38, ~14 giây sau registry 1.2.7 và app mở lại; thư mục cài có `_internal`, không hộp thoại/lỗi; 6 tiến trình (bản onefile 7), RAM riêng ~214 MB, cửa sổ phản hồi. Tự động kết nối tắt sau cập nhật (~1 phút) và đã bật lại. Chưa thử trên bản cài thật: thu nhỏ/mở lại, khay, hộp thoại PIN.
 - 2026-12-17: Phát hành **v1.2.7** (latest, không phải pre-release; Setup SHA-256 `8e483ed3…4b88`, 40 MB, khớp digest GitHub; commit `5f6f69b`, build từ bản clone sạch): sửa trắng khi mở lại, sửa treo/`TrySuspend`, giao diện sáng trắng–đỏ, onedir. 141 test, ruff, pyright sạch; exe build `--help` thoát 0, bundle không còn `backdrop-filter`. Chưa thử: cài đè/Update thật từ 1.2.6, bản cài thật trên máy.
 - 2026-12-17: Sửa thật (chưa phát hành, commit `f447345`): mở lại sau khi thu nhỏ/ẩn khay không còn trắng (bỏ toàn bộ `backdrop-filter` + vẽ lại bằng `BeginInvoke` sau sự kiện restored/hiện lại): thu nhỏ 20/20, khay 10/10; `TrySuspendAsync` qua controller chạy được: RAM ẩn khay ~470 MB → ~130–260 MB (ổn định ~140 MB sau ~45 giây), hiện ~470 MB; khởi động 16 lần không treo. **Đính chính 1.2.6**: ghi chú trước đây nói `TrySuspend` đã hoạt động và RAM ẩn khay ~307 MB là sai; con số đó đo khi khởi động ẩn, chưa dựng trang. Giao diện đổi sang sáng trắng–đỏ (không có nút chuyển tối/sáng).
