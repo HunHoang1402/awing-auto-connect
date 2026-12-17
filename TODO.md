@@ -5,11 +5,12 @@
 
 ## Next
 - Người dùng thử trên bản cài thật: thu nhỏ/mở lại, ẩn khay (mới thử trên bản dev), hộp thoại PIN ở giao diện sáng.
-- Thử nút sáng/tối trên bản cài thật (1.2.8): thu nhỏ/mở lại ở chế độ tối, hộp thoại PIN. Đã đổi nhãn 2 ô ("Chờ tối đa giữa các lần thử lại", "Chờ trước khi bấm (Edge dự phòng)") trong commit sau 1.2.8, chờ phát hành 1.2.9.
+- Thử nút sáng/tối trên bản cài thật (1.2.8): thu nhỏ/mở lại ở chế độ tối, hộp thoại PIN.
 - Cân nhắc Windows Job Object để Edge con tự chết khi app bị tắt cưỡng bức (chỉ còn liên quan khi HTTP thất bại và Edge dự phòng chạy).
 - Thử trên app thật: cảnh báo cam, công tắc "Đăng nhập HTTP", nút Update (cần người dùng thao tác).
 
 ## Done
+- 2026-12-17: Phát hành **v1.2.9** (latest; Setup SHA-256 `a977953c…7a69`, khớp digest GitHub; commit `26361f4`, build từ bản clone sạch): đổi nhãn 2 ô thời gian ("Chờ tối đa giữa các lần thử lại", "Chờ trước khi bấm (Edge dự phòng)"). 142 test, ruff sạch, `--help` thoát 0. Chưa thử Update thật lên 1.2.8/1.2.9 (app người dùng đang ở 1.2.7).
 - 2026-12-17: Phát hành **v1.2.8** (latest; Setup SHA-256 `bfe65494…8ed7`, khớp digest GitHub; commit `5784652`, build từ bản clone sạch): thêm nút chuyển sáng/tối. 142 test, ruff, pyright sạch; exe build `--help` thoát 0, bundle có theme tối. Chưa thử Update thật 1.2.7 → 1.2.8.
 - 2026-12-17: Thử Update thật 1.2.6 (onefile) → 1.2.7 (onedir) trên chính app đã cài của người dùng (bot BẬT): app tự tải 1.2.7 (40 010 791 byte), bấm Update 09:13:38, ~14 giây sau registry 1.2.7 và app mở lại; thư mục cài có `_internal`, không hộp thoại/lỗi; 6 tiến trình (bản onefile 7), RAM riêng ~214 MB, cửa sổ phản hồi. Tự động kết nối tắt sau cập nhật (~1 phút) và đã bật lại. Chưa thử trên bản cài thật: thu nhỏ/mở lại, khay, hộp thoại PIN.
 - 2026-12-17: Phát hành **v1.2.7** (latest, không phải pre-release; Setup SHA-256 `8e483ed3…4b88`, 40 MB, khớp digest GitHub; commit `5f6f69b`, build từ bản clone sạch): sửa trắng khi mở lại, sửa treo/`TrySuspend`, giao diện sáng trắng–đỏ, onedir. 141 test, ruff, pyright sạch; exe build `--help` thoát 0, bundle không còn `backdrop-filter`. Chưa thử: cài đè/Update thật từ 1.2.6, bản cài thật trên máy.
