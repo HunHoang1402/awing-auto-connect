@@ -578,7 +578,7 @@ class WebUIBridge:
                 return {"ok": False, "error": "Thông số thời gian phải là số nguyên hợp lệ."}
 
             if not (5 <= ce <= 3600):
-                return {"ok": False, "error": "Chu kỳ kiểm tra phải từ 5 đến 3600 giây."}
+                return {"ok": False, "error": "Thời gian chờ thử lại phải từ 5 đến 3600 giây."}
             if not (0 <= wb <= 60):
                 return {"ok": False, "error": "Thời gian chờ trước khi bấm phải từ 0 đến 60 giây."}
             if not isinstance(close_to_tray, bool):
