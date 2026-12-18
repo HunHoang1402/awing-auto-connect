@@ -22,7 +22,7 @@ Phiên bản hiện tại: **1.2.9**.
 - **Đăng nhập HTTP là mặc định:** không giữ Edge chạy nền. Lỗi mạng tạm thời (timeout) được thử lại khoảng 12 giây trước khi dùng Edge.
 - **Edge dự phòng:** chỉ mở khi đăng nhập HTTP thất bại (ví dụ portal đổi cấu trúc), dùng profile tạm riêng rồi đóng ngay sau khi xong.
 - **Thời gian:** router AWING giữ phản hồi đăng nhập khoảng 10–20 giây nên tổng thời gian mất mạng thường khoảng 19–29 giây; ứng dụng không rút ngắn được phần này. Số đo trên máy thử, mẫu còn ít.
-- Muốn quay lại cách cũ (Edge mở sẵn), đặt `"fast_login": false` trong `%LOCALAPPDATA%\AWINGAutoConnect\config.json`. Ở chế độ Edge, bot bấm ngay khi portal báo nút đã sẵn sàng; có thể tăng **Chờ trước khi bấm** nếu cần.
+- Muốn quay lại cách cũ (Edge mở sẵn), đặt `"fast_login": false` trong `%LOCALAPPDATA%\AWINGAutoConnect\config.json`. Ở chế độ Edge, bot bấm ngay khi portal báo nút đã sẵn sàng; nếu cần chờ lâu hơn trước khi bấm, đặt `"wait_before_click"` (giây) trong cùng file (ô này không còn hiện trên giao diện).
 
 ## Bảo mật & Cài đặt (Tab **Bảo mật**)
 - **Đặt / Đổi mã PIN:** Sử dụng `PBKDF2-HMAC-SHA256` (210.000 vòng, salt 16 byte) và mã hóa cấu hình bằng **Windows DPAPI**.

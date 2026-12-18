@@ -148,7 +148,8 @@
             <span>Cài đặt kết nối</span>
           </div>
 
-          <div class="setting-row">
+          <!-- Hidden: defaults are best; inputs stay so saved values round-trip through save_settings. -->
+          <div class="setting-row" style="display:none">
             <span class="setting-label" title="Khi kết nối lại thất bại, thời gian chờ giữa các lần thử tăng dần 1, 2, 4... giây và dừng ở giá trị này.">Chờ tối đa giữa các lần thử lại</span>
             <div class="stepper">
               <button type="button" id="ceMinus">−</button>
@@ -158,7 +159,7 @@
             </div>
           </div>
 
-          <div class="setting-row">
+          <div class="setting-row" style="display:none">
             <span class="setting-label" title="Chỉ dùng khi đăng nhập HTTP thất bại và app mở Edge dự phòng.">Chờ trước khi bấm (Edge dự phòng)</span>
             <div class="stepper">
               <button type="button" id="wbMinus">−</button>
