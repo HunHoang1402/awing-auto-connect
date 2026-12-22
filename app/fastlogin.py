@@ -56,7 +56,8 @@ def parse_login_form(form_html: str) -> tuple[str, dict[str, str]] | None:
 def fast_login(
     portal_url: str,
     log: Callable[[str], None] = lambda _m: None,
-    retry_seconds: float = 12.0,
+    # two ~5 s router timeouts must still leave room for further tries
+    retry_seconds: float = 25.0,
     retry_delay: float = 1.0,
     should_stop: Callable[[], bool] = lambda: False,
     **kwargs,

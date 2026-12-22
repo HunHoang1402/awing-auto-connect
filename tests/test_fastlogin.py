@@ -131,6 +131,24 @@ def test_fast_login_retries_transient_timeout_before_giving_up(monkeypatch):
     assert any("thử lại" in m for m in logs)
 
 
+def test_fast_login_default_window_survives_two_slow_timeouts(monkeypatch):
+    calls, fails, clock = [], {"n": 2}, {"t": 0.0}
+    inner = _fake_opener(calls)
+
+    class Op:
+        def open(self, req, timeout=0):
+            if fails["n"] and req.full_url.startswith("http://awifi.vn"):
+                fails["n"] -= 1
+                clock["t"] += 5.0  # router timeout, without really waiting
+                raise TimeoutError
+            return inner.open(req, timeout)
+
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *a: Op())
+    monkeypatch.setattr(fastlogin.time, "monotonic", lambda: clock["t"])
+    monkeypatch.setattr(fastlogin.time, "sleep", lambda s: clock.update(t=clock["t"] + s))
+    assert fastlogin.fast_login("http://awifi.vn/") is True
+
+
 def test_fast_login_gives_up_when_retries_run_out_or_stopped(monkeypatch):
     class Op:
         def open(self, req, timeout=0):

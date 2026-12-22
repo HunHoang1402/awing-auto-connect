@@ -1,15 +1,18 @@
 # TODO
 
 ## Now
-- Theo dõi v1.2.2 (đã phát hành, bản `dist` đang chạy) dùng thực tế vài phiên. Thử thêm trên app thật: cảnh báo cam khi tự động kết nối TẮT + phiên < 2 phút, công tắc "Đăng nhập HTTP" (lưu qua lần mở lại). Số liệu từ 1.2.1: lấy thêm mẫu từ `app.log` (không báo nhầm mất mạng, không lần nào phải rơi sang Edge dự phòng). Số mẫu đã có: 1.2.1 độ trễ phát hiện ~1 giây (5 chu kỳ, `out/measure_detect.py`), mất mạng thật 19–29 giây; 1.2.0 độ trễ ~3,4 giây, thời gian kết nối lại 5 mẫu sạch 18,0/16,4/26,4/19,1/26,6 giây (trung bình 21,3); 1.1.17 14 mẫu trung bình ~22 giây; 1.1.16 (Edge) ~31,6 giây từ 3 mẫu.
+- Bản tới (1.2.10, chưa tăng số phiên bản, chưa phát hành): thử lại HTTP 25 giây trước khi sang Edge + ẩn 2 ô thời gian. Trước khi phát hành: hỏi người dùng, `gh auth login` (đang lỗi 401). Sau khi cài: theo dõi ~50 lần mất mạng, không còn sang Edge vì timeout.
 
 ## Next
-- Người dùng thử trên bản cài thật: thu nhỏ/mở lại, ẩn khay (mới thử trên bản dev), hộp thoại PIN ở giao diện sáng.
-- Thử nút sáng/tối trên bản cài thật (1.2.8): thu nhỏ/mở lại ở chế độ tối, hộp thoại PIN.
+- Bỏ sớm POST đăng nhập bị mất: `post_timeout` 15 → 12,5 giây và chỉ dò Internet ~1 giây sau khi POST timeout (giữ 4 giây khi POST có trả lời). Ước tính bớt ~5,5 giây ở ~20% số lần. Chờ duyệt.
+- Lỗi `Unable to obtain driver for MicrosoftEdge` (12 lần, đều trước 1.2.9): chưa rõ nguyên nhân. Ghi thêm `exc.__cause__` vào log trong `_reconnect` để lần sau biết lỗi gốc.
+- Người dùng thử trên bản cài thật: thu nhỏ/mở lại và ẩn khay (nền sáng và tối), hộp thoại PIN, cảnh báo cam, công tắc "Đăng nhập HTTP" (lưu qua lần mở lại).
 - Cân nhắc Windows Job Object để Edge con tự chết khi app bị tắt cưỡng bức (chỉ còn liên quan khi HTTP thất bại và Edge dự phòng chạy).
-- Thử trên app thật: cảnh báo cam, công tắc "Đăng nhập HTTP", nút Update (cần người dùng thao tác).
 
 ## Done
+- 2026-12-22: Sửa chuyển sang Edge quá sớm: `fast_login` thử lại 25 giây thay vì 12 (2 lần timeout ~5 giây từng làm hết lượt ngay trước lần thử thứ ba). Trong 19 lần sang Edge ở log: 12 lần không mở được Edge rồi HTTP tự thành công (22–25 giây), 6 lần Edge mở được mất 40–110 giây, 1 lần không rõ. 143 test, ruff, pyright sạch; chưa thử với router thật, chưa build.
+- 2026-12-22: Số liệu 1.2.9 trên bản cài thật (đã Update 1.2.7 → 1.2.9 ngày 17/12): 72/72 lần mất mạng tự phục hồi, trung vị 22,0 giây, lâu nhất 40,5 giây. Router giữ POST ~9,65 giây; 16/72 lần POST đầu bị mất (timeout 15 giây), POST thứ hai xong trong ~0,1 giây. Giả thuyết "Selenium cần mạng để lấy driver" bị loại: chạy offline với bản sao cache vẫn trả về driver.
+- Số liệu các bản cũ (chuyển từ mục Now). Số mẫu đã có: 1.2.1 độ trễ phát hiện ~1 giây (5 chu kỳ, `out/measure_detect.py`), mất mạng thật 19–29 giây; 1.2.0 độ trễ ~3,4 giây, thời gian kết nối lại 5 mẫu sạch 18,0/16,4/26,4/19,1/26,6 giây (trung bình 21,3); 1.1.17 14 mẫu trung bình ~22 giây; 1.1.16 (Edge) ~31,6 giây từ 3 mẫu.
 - 2026-12-18: Thử "đăng nhập sớm" (tự đăng xuất lúc phiên còn ~15 giây rồi đăng nhập lại) để bỏ ~10 giây router im lặng: **không dùng được**. Khi còn mạng, cổng chỉ trả trang trạng thái (không có form); `GET http://192.168.200.1/logout` treo tới timeout (4 s và 20 s), phiên không bị ngắt. Chưa thử POST/đường logout khác. Đo từng bước 1.2.x: ~10 s router không trả lời GET + ~10 s router giữ POST đăng nhập, phần app chỉ ~1 s. Đã ẩn 2 ô thời gian khỏi giao diện (chưa phát hành).
 - 2026-12-17: Phát hành **v1.2.9** (latest; Setup SHA-256 `a977953c…7a69`, khớp digest GitHub; commit `26361f4`, build từ bản clone sạch): đổi nhãn 2 ô thời gian ("Chờ tối đa giữa các lần thử lại", "Chờ trước khi bấm (Edge dự phòng)"). 142 test, ruff sạch, `--help` thoát 0. Chưa thử Update thật lên 1.2.8/1.2.9 (app người dùng đang ở 1.2.7).
 - 2026-12-17: Phát hành **v1.2.8** (latest; Setup SHA-256 `bfe65494…8ed7`, khớp digest GitHub; commit `5784652`, build từ bản clone sạch): thêm nút chuyển sáng/tối. 142 test, ruff, pyright sạch; exe build `--help` thoát 0, bundle có theme tối. Chưa thử Update thật 1.2.7 → 1.2.8.
