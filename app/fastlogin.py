@@ -22,6 +22,9 @@ from app.security import ALLOWED_CHECK_HOSTS, ALLOWED_PORTAL_HOSTS, validate_url
 _UA = "Mozilla/5.0"
 # Per-GET timeout. A 2.0 s trial (1.2.1) measured no gain: the router hold dominates.
 GET_TIMEOUT = 4.0
+# How long to wait for the router's reply to the login POST. It answers after ~9.65 s (98 % of 364
+# logged logins within 10.5 s) or never; after a lost POST the next one is accepted in ~0.1 s.
+POST_TIMEOUT = 10.5
 _REFRESH_RE = re.compile(r"""url=([^"'>]+)""", re.IGNORECASE)
 _FORM_ACTION_RE = re.compile(r"""<form[^>]+action=["']([^"']+)["']""", re.IGNORECASE)
 _INPUT_RE = re.compile(
@@ -83,7 +86,7 @@ def _fast_login_once(
     log: Callable[[str], None] = lambda _m: None,
     timeout: float = GET_TIMEOUT,
     verify_timeout: float = 4.0,
-    post_timeout: float = 15.0,
+    post_timeout: float = POST_TIMEOUT,
     check_url: str = "http://www.msftconnecttest.com/connecttest.txt",
     check_text: str = "Microsoft Connect Test",
 ) -> bool | None:
@@ -92,7 +95,7 @@ def _fast_login_once(
 
     Each visit to the login page makes the router issue a new CHAP challenge and only the
     latest one is valid. So after posting we confirm with the Internet probe (which never
-    visits the login page) and retry once with a fresh challenge if ours was invalidated.
+    visits the login page) and retry with a fresh challenge if ours was lost or invalidated.
     """
     opener = urllib.request.build_opener(
         urllib.request.ProxyHandler({}),
@@ -138,7 +141,7 @@ def _fast_login_once(
         return ok
 
     try:
-        for attempt in (1, 2):
+        for attempt in (1, 2, 3):
             refresh = _REFRESH_RE.search(fetch(portal_url))
             if not refresh:
                 step("đã đăng nhập")
@@ -153,6 +156,7 @@ def _fast_login_once(
                 return False
             step("nhận form")
             action, fields = parsed
+            confirm_for = verify_timeout
             try:
                 fetch(
                     action,
@@ -161,15 +165,17 @@ def _fast_login_once(
                     timeout=post_timeout,
                 )
             except TimeoutError:
-                pass  # the router holds its reply until the cloud approves (~10 s); the probe below decides
+                confirm_for = 0.0  # lost POST: Internet will not come up, so probe once and post again
             step("gửi form")
-            deadline = time.monotonic() + verify_timeout
-            while time.monotonic() < deadline:
+            deadline = time.monotonic() + confirm_for
+            while True:
                 if online():
                     step("có Internet")
                     return finish(True, attempt)
+                if time.monotonic() >= deadline:
+                    break
                 time.sleep(0.25)
-        return finish(False, 2)
+        return finish(False, 3)
     except OSError as exc:  # timeout, connection reset, URLError: transient
         log(f"Đăng nhập nhanh lỗi mạng ({type(exc).__name__}); thử lại.")
         return None

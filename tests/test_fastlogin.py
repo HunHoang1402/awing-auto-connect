@@ -114,6 +114,25 @@ def test_fast_login_router_reply_timeout_still_verified(monkeypatch):
     assert fastlogin.fast_login("http://awifi.vn/", verify_timeout=0.3) is True
 
 
+def test_fast_login_reposts_at_once_after_a_lost_post(monkeypatch):
+    calls, clock, lost = [], {"t": 0.0}, {"n": 1}
+    inner = _fake_opener(calls)
+
+    class Op:
+        def open(self, req, timeout=0):
+            if lost["n"] and req.full_url == "http://192.168.200.1/login":
+                lost["n"] -= 1
+                clock["t"] += timeout  # the router never answers this one
+                raise TimeoutError
+            return inner.open(req, timeout)
+
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *a: Op())
+    monkeypatch.setattr(fastlogin.time, "monotonic", lambda: clock["t"])
+    monkeypatch.setattr(fastlogin.time, "sleep", lambda s: clock.update(t=clock["t"] + s))
+    assert fastlogin.fast_login("http://awifi.vn/") is True
+    assert clock["t"] <= 11.0  # 15 s hold + 4 s of probing before this fix
+
+
 def test_fast_login_retries_transient_timeout_before_giving_up(monkeypatch):
     calls, fails = [], {"n": 1}
     inner = _fake_opener(calls)
