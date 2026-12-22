@@ -1,7 +1,7 @@
 # TODO
 
 ## Now
-- Bản tới (1.2.10, chưa tăng số phiên bản, chưa phát hành): thử lại HTTP 25 giây trước khi sang Edge + gửi lại ngay khi POST bị mất (10,5 giây) + ẩn 2 ô thời gian. Trước khi phát hành: hỏi người dùng, `gh auth login` (đang lỗi 401). Sau khi cài: theo dõi ~50 lần mất mạng, không còn sang Edge vì timeout.
+- Theo dõi v1.2.10 sau khi cập nhật (app người dùng đang ở 1.2.9): ~50 lần mất mạng, không còn sang Edge vì timeout, và lần có POST bị mất phải phục hồi trong ~19–23 giây (nhánh gửi lại chưa gặp trên mạng thật).
 
 ## Next
 - Lỗi `Unable to obtain driver for MicrosoftEdge` (12 lần, đều trước 1.2.9): chưa rõ nguyên nhân. Ghi thêm `exc.__cause__` vào log trong `_reconnect` để lần sau biết lỗi gốc.
@@ -9,6 +9,7 @@
 - Cân nhắc Windows Job Object để Edge con tự chết khi app bị tắt cưỡng bức (chỉ còn liên quan khi HTTP thất bại và Edge dự phòng chạy).
 
 ## Done
+- 2026-12-22: Phát hành **v1.2.10** (latest, không phải pre-release; Setup SHA-256 `5b7eecfb…c318`, 40 MB, khớp digest GitHub; commit `4857b6a`, build từ bản clone sạch). 144 test + 2 test `release` pass, ruff, pyright sạch. Test `release` mở giao diện phải chạy khi không có bản AWING nào đang mở (mutex làm bản thứ hai thoát mã 0). Chưa thử Update thật 1.2.9 → 1.2.10.
 - 2026-12-22: POST đăng nhập bị mất: chờ 10,5 giây thay vì 15, dò Internet 1 lần thay vì 4 giây rồi gửi lại, tối đa 3 lượt. Mô phỏng từ 461 lần đăng nhập trong log: bớt ~9 giây ở ~21% số lần, trung bình ~1,5 giây. 144 test, ruff, pyright sạch; chạy thật 1 lần đạt (21,1 giây, lần đó không có POST bị mất nên chưa kiểm chứng nhánh gửi lại).
 - 2026-12-22: Đo để tìm đường dưới 5 giây: **không đạt, sàn thực tế ~21–23 giây**. Router giữ `/login` ~11 giây sau khi hết phiên, rồi thêm ~10 giây xử lý đăng nhập. Đã thử (mỗi cách 1 lần hết phiên): gửi lại mỗi 3 giây (22,9 giây), mỗi 1,5 giây (21,4 giây), mở `/login` trước 23 giây (21,1 giây; kết nối bị ngắt sau 19,2 giây). Các trang `/`, `/status`, `/api` trả lời ngay nhưng không thấy form đăng nhập; `/rlogin` trả 404. Mạng dự phòng 4G/5G: chuyển mạng chỉ ~0,1 giây nhưng người dùng chọn không làm.
 - 2026-12-22: Sửa chuyển sang Edge quá sớm: `fast_login` thử lại 25 giây thay vì 12 (2 lần timeout ~5 giây từng làm hết lượt ngay trước lần thử thứ ba). Trong 19 lần sang Edge ở log: 12 lần không mở được Edge rồi HTTP tự thành công (22–25 giây), 6 lần Edge mở được mất 40–110 giây, 1 lần không rõ. 143 test, ruff, pyright sạch; chưa thử với router thật, chưa build.
