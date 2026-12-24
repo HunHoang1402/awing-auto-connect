@@ -2,7 +2,7 @@
 
 Ứng dụng Windows tự động duy trì kết nối Wi-Fi cổng **AWING**. Khi phiên Wi-Fi hết, ứng dụng đăng nhập lại thẳng bằng HTTP (không cần mở trình duyệt). Nếu cách đó thất bại, ứng dụng dự phòng bằng Edge (tự bỏ qua cảnh báo HTTPS-First, tự nhấn **Continue to site** và bấm **KẾT NỐI INTERNET** sau khi hết đếm ngược).
 
-Phiên bản hiện tại: **1.2.10**. **[Tải bộ cài mới nhất](https://github.com/HunHoang1402/awing-auto-connect-releases/releases/latest)**.
+Phiên bản hiện tại: **1.2.11**. **[Tải bộ cài mới nhất](https://github.com/HunHoang1402/awing-auto-connect-releases/releases/latest)**.
 
 > Đây là công cụ cá nhân, **không liên kết với AWING hay iNET**.
 
