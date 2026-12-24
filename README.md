@@ -2,7 +2,9 @@
 
 Ứng dụng Windows tự động duy trì kết nối Wi-Fi cổng **AWING**. Khi phiên Wi-Fi hết, ứng dụng đăng nhập lại thẳng bằng HTTP (không cần mở trình duyệt). Nếu cách đó thất bại, ứng dụng dự phòng bằng Edge (tự bỏ qua cảnh báo HTTPS-First, tự nhấn **Continue to site** và bấm **KẾT NỐI INTERNET** sau khi hết đếm ngược).
 
-Phiên bản hiện tại: **1.2.10**.
+Phiên bản hiện tại: **1.2.10**. **[Tải bộ cài mới nhất](https://github.com/HunHoang1402/awing-auto-connect-releases/releases/latest)**.
+
+> Đây là công cụ cá nhân, **không liên kết với AWING hay iNET**.
 
 ## Yêu cầu hệ thống
 - Windows 10 / Windows 11 (64-bit).
@@ -10,7 +12,7 @@ Phiên bản hiện tại: **1.2.10**.
 - Không cần cài Python.
 
 ## Hướng dẫn sử dụng nhanh
-1. Chạy `AWINGAutoConnect-Setup.exe` và cài đặt cho tài khoản Windows hiện tại; không cần quyền Administrator.
+1. Tải `AWINGAutoConnect-Setup.exe` từ [trang phát hành](https://github.com/HunHoang1402/awing-auto-connect-releases/releases/latest), chạy và cài đặt cho tài khoản Windows hiện tại; không cần quyền Administrator.
 2. Mở **AWING Auto-Connect** từ Start Menu.
 3. Ở tab **Kết nối**:
    - Bấm nút nguồn tròn **BẬT** để bot tự động kiểm tra mạng định kỳ và kết nối lại mỗi khi hết phiên Wi-Fi.
@@ -60,3 +62,6 @@ Get-Content .\dist\AWINGAutoConnect-Setup.exe.sha256
 ```
 
 Hai chuỗi mã SHA-256 trùng khớp nghĩa là file ứng dụng còn nguyên vẹn.
+
+## Giấy phép
+Mã nguồn phát hành theo giấy phép [MIT](LICENSE).

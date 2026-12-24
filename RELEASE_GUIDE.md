@@ -2,7 +2,7 @@
 
 ## Mô hình phát hành
 
-Giữ repo mã nguồn ở chế độ private. Tạo một repo GitHub riêng ở chế độ **public** chỉ để phát hành installer và ghi chú phiên bản, ví dụ `awing-auto-connect-releases`. Repo public không cần chứa mã nguồn. Không tạo GitHub token để nhúng vào app.
+Mã nguồn công khai tại `HunHoang1402/awing-auto-connect` (giấy phép MIT). Dùng một repo GitHub **public** riêng chỉ để phát hành installer và ghi chú phiên bản, ví dụ `awing-auto-connect-releases`. Repo public không cần chứa mã nguồn. Không tạo GitHub token để nhúng vào app.
 
 Updater gọi API GitHub Releases công khai, chỉ nhận bản stable mới nhất, tự tải asset có tên `AWINGAutoConnect-Setup.exe`, rồi kiểm tra SHA-256 digest do GitHub cung cấp trước khi cho phép cài.
 

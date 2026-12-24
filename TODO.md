@@ -9,6 +9,7 @@
 - Cân nhắc Windows Job Object để Edge con tự chết khi app bị tắt cưỡng bức (chỉ còn liên quan khi HTTP thất bại và Edge dự phòng chạy).
 
 ## Done
+- 2026-12-24: Mở mã nguồn repo `HunHoang1402/awing-auto-connect` (public, giấy phép MIT); repo `awing-auto-connect-releases` vẫn tách riêng cho bộ cài và cập nhật.
 - 2026-12-22: Phát hành **v1.2.10** (latest, không phải pre-release; Setup SHA-256 `5b7eecfb…c318`, 40 MB, khớp digest GitHub; commit `4857b6a`, build từ bản clone sạch). 144 test + 2 test `release` pass, ruff, pyright sạch. Test `release` mở giao diện phải chạy khi không có bản AWING nào đang mở (mutex làm bản thứ hai thoát mã 0). Chưa thử Update thật 1.2.9 → 1.2.10.
 - 2026-12-22: POST đăng nhập bị mất: chờ 10,5 giây thay vì 15, dò Internet 1 lần thay vì 4 giây rồi gửi lại, tối đa 3 lượt. Mô phỏng từ 461 lần đăng nhập trong log: bớt ~9 giây ở ~21% số lần, trung bình ~1,5 giây. 144 test, ruff, pyright sạch; chạy thật 1 lần đạt (21,1 giây, lần đó không có POST bị mất nên chưa kiểm chứng nhánh gửi lại).
 - 2026-12-22: Đo để tìm đường dưới 5 giây: **không đạt, sàn thực tế ~21–23 giây**. Router giữ `/login` ~11 giây sau khi hết phiên, rồi thêm ~10 giây xử lý đăng nhập. Đã thử (mỗi cách 1 lần hết phiên): gửi lại mỗi 3 giây (22,9 giây), mỗi 1,5 giây (21,4 giây), mở `/login` trước 23 giây (21,1 giây; kết nối bị ngắt sau 19,2 giây). Các trang `/`, `/status`, `/api` trả lời ngay nhưng không thấy form đăng nhập; `/rlogin` trả 404. Mạng dự phòng 4G/5G: chuyển mạng chỉ ~0,1 giây nhưng người dùng chọn không làm.
