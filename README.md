@@ -63,5 +63,9 @@ Get-Content .\dist\AWINGAutoConnect-Setup.exe.sha256
 
 Hai chuỗi mã SHA-256 trùng khớp nghĩa là file ứng dụng còn nguyên vẹn.
 
+## Lịch sử phiên bản & báo lỗi
+- Thay đổi của từng phiên bản: [trang phát hành](https://github.com/HunHoang1402/awing-auto-connect-releases/releases).
+- Báo lỗi hoặc góp ý: [GitHub Issues](https://github.com/HunHoang1402/awing-auto-connect/issues). Trước khi đính kèm log, hãy kiểm tra và xóa thông tin cá nhân còn sót.
+
 ## Giấy phép
 Mã nguồn phát hành theo giấy phép [MIT](LICENSE).
