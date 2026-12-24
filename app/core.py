@@ -965,13 +965,14 @@ class BotController:
 
             if cfg.fast_login:
                 fast_started = time.monotonic()
-                if fast_login(
+                logged_in = fast_login(
                     cfg.portal_url,
                     log=self._log,
                     should_stop=self._stop_event.is_set,
                     check_url=cfg.check_url,
                     check_text=cfg.check_text,
-                ):
+                )
+                if logged_in:
                     with self._lock:
                         self._reconnect_count += 1
                     self._log(
@@ -980,6 +981,8 @@ class BotController:
                     return "success"
                 if self._stop_event.is_set():
                     return "stopped"
+                if logged_in is None:  # network trouble: Edge would only wait on it for a minute
+                    return "failed"
 
             # Let background warmup finish; launching a second browser here
             # would contend with it and waste the work already in progress.

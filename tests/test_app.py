@@ -629,6 +629,17 @@ class TestCoreEngine:
             create.assert_not_called()
         ctrl.close()
 
+    def test_network_error_retries_later_without_opening_edge(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+        monkeypatch.setattr("app.core.fast_login", lambda *a, **k: None)
+        ctrl = BotController(config=BotConfig(fast_login=True))
+        with mock.patch.object(ctrl, "_create_driver") as create:
+            assert ctrl._reconnect() == "failed"
+            create.assert_not_called()
+        ctrl.close()
+
     def test_fast_login_mode_does_not_prewarm_edge(self, tmp_path: Path, monkeypatch) -> None:
         monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
         ctrl = BotController(config=BotConfig(fast_login=True))

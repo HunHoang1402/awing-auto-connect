@@ -1,5 +1,7 @@
 import json
+import urllib.error
 import urllib.request
+from email.message import Message
 
 from app import fastlogin
 
@@ -174,8 +176,8 @@ def test_fast_login_gives_up_when_retries_run_out_or_stopped(monkeypatch):
             raise TimeoutError
 
     monkeypatch.setattr(urllib.request, "build_opener", lambda *a: Op())
-    assert fastlogin.fast_login("http://awifi.vn/", retry_seconds=0.05, retry_delay=0.01) is False
-    assert fastlogin.fast_login("http://awifi.vn/", should_stop=lambda: True) is False
+    assert fastlogin.fast_login("http://awifi.vn/", retry_seconds=0.05, retry_delay=0.01) is None
+    assert fastlogin.fast_login("http://awifi.vn/", should_stop=lambda: True) is None
 
 
 def test_fast_login_structural_error_does_not_retry(monkeypatch):
@@ -183,3 +185,16 @@ def test_fast_login_structural_error_does_not_retry(monkeypatch):
     monkeypatch.setattr(urllib.request, "build_opener", lambda *a: _fake_opener(calls, form="<p>none</p>"))
     assert fastlogin.fast_login("http://awifi.vn/", retry_delay=0.01) is False
     assert sum(u.startswith("http://awifi.vn") for u, _ in calls) == 1
+
+
+def test_fast_login_http_error_uses_edge_only_when_the_page_is_gone(monkeypatch):
+    code = {"n": 404}
+
+    class Op:
+        def open(self, req, timeout=0):
+            raise urllib.error.HTTPError(req.full_url, code["n"], "x", Message(), None)
+
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *a: Op())
+    assert fastlogin.fast_login("http://awifi.vn/", retry_delay=0.01) is False
+    code["n"] = 503  # server trouble: keep retrying over HTTP
+    assert fastlogin.fast_login("http://awifi.vn/", retry_seconds=0.05, retry_delay=0.01) is None

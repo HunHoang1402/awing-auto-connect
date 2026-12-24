@@ -21,8 +21,8 @@ Phiên bản hiện tại: **1.2.10**. **[Tải bộ cài mới nhất](https://
 
 ### Cách kết nối lại
 - **Phát hiện mất mạng:** trong 30 giây cuối của phiên, ứng dụng kiểm tra Internet mỗi 0,25 giây và chỉ cần 1 lần thất bại là bắt đầu kết nối lại (độ trễ phát hiện khoảng 1 giây trên máy thử, bản 1.2.0 là khoảng 3,4 giây). Ngoài khoảng đó cần 2 lần kiểm tra liên tiếp để tránh báo nhầm.
-- **Đăng nhập HTTP là mặc định:** không giữ Edge chạy nền. Lỗi mạng tạm thời (timeout) được thử lại khoảng 25 giây trước khi dùng Edge.
-- **Edge dự phòng:** chỉ mở khi đăng nhập HTTP thất bại (ví dụ portal đổi cấu trúc), dùng profile tạm riêng rồi đóng ngay sau khi xong.
+- **Đăng nhập HTTP là mặc định:** không giữ Edge chạy nền. Lỗi mạng tạm thời (timeout) được thử lại bằng HTTP cho tới khi có mạng, không mở Edge.
+- **Edge dự phòng:** chỉ mở khi đăng nhập HTTP thất bại không phải do lỗi mạng (ví dụ portal đổi cấu trúc), dùng profile tạm riêng rồi đóng ngay sau khi xong.
 - **Thời gian:** router AWING giữ phản hồi đăng nhập khoảng 10–20 giây nên tổng thời gian mất mạng thường khoảng 19–29 giây; ứng dụng không rút ngắn được phần này. Số đo trên máy thử, mẫu còn ít.
 - Muốn quay lại cách cũ (Edge mở sẵn), đặt `"fast_login": false` trong `%LOCALAPPDATA%\AWINGAutoConnect\config.json`. Ở chế độ Edge, bot bấm ngay khi portal báo nút đã sẵn sàng; nếu cần chờ lâu hơn trước khi bấm, đặt `"wait_before_click"` (giây) trong cùng file (ô này không còn hiện trên giao diện).
 

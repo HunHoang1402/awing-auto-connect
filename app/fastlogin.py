@@ -3,7 +3,8 @@
 Flow (verified against the live portal): GET portal -> router answers with a meta-refresh to the
 cloud login URL (fresh chap_id/chap_challenge) -> POST /Home/VerifyUrl returns the hidden
 MikroTik form (username + CHAP-hashed password) -> POST that form to the router /login.
-Any surprise returns False so the caller falls back to the Edge flow.
+A changed portal returns False (the caller falls back to Edge); network trouble returns None
+(the caller retries HTTP later: Edge would be stuck on the same network).
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import http.cookiejar
 import json
 import re
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
@@ -64,11 +66,11 @@ def fast_login(
     retry_delay: float = 1.0,
     should_stop: Callable[[], bool] = lambda: False,
     **kwargs,
-) -> bool:
+) -> bool | None:
     """HTTP login, retrying network errors (the router is slow right when the session ends).
 
-    Structural surprises (form changed, host not allowed) fall back at once: a retry cannot help.
-    The Edge fallback is far slower than one more HTTP try, so it only runs once retries run out.
+    True = logged in. False = the portal itself changed (form, host): a retry cannot help, use Edge.
+    None = still a network error after `retry_seconds`, or stopped: try again later, without Edge.
     """
     deadline = time.monotonic() + retry_seconds
     while True:
@@ -76,8 +78,8 @@ def fast_login(
         if result is not None:
             return result
         if should_stop() or time.monotonic() + retry_delay >= deadline:
-            log("Đăng nhập nhanh hết lượt thử; dùng trình duyệt.")
-            return False
+            log("Mạng chưa phản hồi; sẽ thử lại bằng HTTP.")
+            return None
         time.sleep(retry_delay)
 
 
@@ -176,6 +178,12 @@ def _fast_login_once(
                     break
                 time.sleep(0.25)
         return finish(False, 3)
+    except urllib.error.HTTPError as exc:  # an answer, not network trouble (but still an OSError)
+        if exc.code >= 500:
+            log(f"Đăng nhập nhanh lỗi máy chủ ({exc.code}); thử lại.")
+            return None
+        log(f"Đăng nhập nhanh không thành công (HTTP {exc.code}); dùng trình duyệt.")
+        return False
     except OSError as exc:  # timeout, connection reset, URLError: transient
         log(f"Đăng nhập nhanh lỗi mạng ({type(exc).__name__}); thử lại.")
         return None
