@@ -1,7 +1,7 @@
 # TODO
 
 ## Now
-- Bản tới (chưa tăng số phiên bản, chưa phát hành): lỗi mạng thì thử lại HTTP, không mở Edge. Sau khi phát hành: xem lần mất mạng dài nhất còn quá 60 giây vì Edge không.
+- Theo dõi v1.2.11 sau khi cập nhật: khi gặp lỗi mạng, log phải ghi "sẽ thử lại bằng HTTP" và không mở Edge; xem lần mất mạng dài nhất.
 
 ## Next
 - Lỗi `Unable to obtain driver for MicrosoftEdge` (12 lần, đều trước 1.2.9): chưa rõ nguyên nhân. Ghi thêm `exc.__cause__` vào log trong `_reconnect` để lần sau biết lỗi gốc.
@@ -9,6 +9,7 @@
 - Cân nhắc Windows Job Object để Edge con tự chết khi app bị tắt cưỡng bức (chỉ còn liên quan khi HTTP thất bại và Edge dự phòng chạy).
 
 ## Done
+- 2026-12-24: Phát hành **v1.2.11** (latest, không phải pre-release; Setup SHA-256 `bcdcdd4a…751b`, 40 MB, khớp digest GitHub; commit `a910d4e`, build từ bản clone sạch): lỗi mạng không mở Edge nữa. 146 test + 2 test `release` pass, ruff, pyright sạch. Chưa gặp lỗi mạng thật với bản này.
 - 2026-12-24: Lỗi mạng không còn mở Edge: `fast_login` trả `None` khi hết lượt do lỗi mạng, `_reconnect` báo "failed" để vòng theo dõi thử lại HTTP. Edge chỉ chạy khi cổng đổi cấu trúc hoặc đăng nhập không được xác nhận. Lý do: ở 1.2.10 Edge chiếm ~75 giây trong lần mất mạng 114 giây rồi HTTP mới đăng nhập được.
 - 2026-12-24: Số liệu 1.2.10 dùng thật (đã Update từ 1.2.9 tối 22/12): 129/129 lần tự phục hồi, trung vị 20,1 giây (1.2.9: 22,0), p90 22,6 (28,6), trên 25 giây 4 lần (24). Khi POST đầu bị mất: trung vị 19,2 giây (28,5), 29 lần, POST thứ hai luôn được trả lời trong 0,2 giây. Lâu nhất 190 và 114 giây, đều có Edge tham gia.
 - 2026-12-24: Mở mã nguồn repo `HunHoang1402/awing-auto-connect` (public, giấy phép MIT); repo `awing-auto-connect-releases` vẫn tách riêng cho bộ cài và cập nhật.
