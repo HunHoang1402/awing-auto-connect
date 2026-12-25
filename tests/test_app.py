@@ -821,6 +821,63 @@ class TestCoreEngine:
         assert delays == [1, 2, 4]
         ctrl.close()
 
+    def test_wait_for_retry_honors_backoff_when_windows_reports_online(self) -> None:
+        ctrl = BotController()
+        try:
+            ctrl.system_internet_available = lambda: True  # type: ignore[method-assign]
+            started = time.monotonic()
+            ctrl._wait_for_retry(1)
+            assert time.monotonic() - started >= 0.9
+        finally:
+            ctrl.close()
+
+    def test_reconnect_now_does_not_cancel_in_progress_stop(self) -> None:
+        ctrl = BotController()
+        keep_alive = threading.Event()
+        worker = threading.Thread(target=keep_alive.wait, args=(5,), daemon=True)
+        try:
+            ctrl._worker_thread = worker
+            worker.start()
+            ctrl.stop(timeout=0.05)  # worker still alive: stop() is in progress
+            assert ctrl._stop_event.is_set() is True
+            assert ctrl.reconnect_now() == "stopped"
+            assert ctrl._stop_event.is_set() is True
+        finally:
+            keep_alive.set()
+            worker.join(timeout=1)
+            ctrl.close()
+
+    def test_reconnect_lock_released_when_config_read_fails(self) -> None:
+        ctrl = BotController()
+        try:
+            with mock.patch.object(
+                type(ctrl), "config", new_callable=mock.PropertyMock, side_effect=RuntimeError("boom")
+            ):
+                assert ctrl._reconnect() == "failed"
+            assert ctrl._reconnect_lock.acquire(blocking=False) is True
+            ctrl._reconnect_lock.release()
+        finally:
+            ctrl.close()
+
+    def test_warmup_wait_is_bounded(self) -> None:
+        ctrl = BotController()
+        try:
+            timeouts: list[float | None] = []
+            ctrl._warmup_event.clear()
+            with (
+                mock.patch.object(
+                    ctrl._warmup_event,
+                    "wait",
+                    side_effect=lambda timeout=None: timeouts.append(timeout) or True,
+                ),
+                mock.patch.object(ctrl, "_create_driver", return_value=_FakeDriver()),
+            ):
+                assert ctrl._reconnect() == "success"
+            assert len(timeouts) == 1
+            assert timeouts[0] is not None and timeouts[0] <= ctrl.config.max_wait
+        finally:
+            ctrl.close()
+
     def test_watch_loop_probes_even_when_windows_reports_online(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
