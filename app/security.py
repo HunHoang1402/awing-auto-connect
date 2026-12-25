@@ -12,6 +12,7 @@ import re
 import secrets
 import sys
 import tempfile
+import urllib.request
 from ctypes import wintypes
 from pathlib import Path
 from typing import Any
@@ -102,6 +103,18 @@ def validate_url(url: str, allowed_hosts: set[str]) -> str:
         raise ValueError(f"Host {hostname!r} is not in the allowed host list.")
 
     return url
+
+
+class AllowedRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Follow HTTP redirects only to whitelisted hosts."""
+
+    def __init__(self, allowed_hosts: set[str]) -> None:
+        super().__init__()
+        self._allowed_hosts = allowed_hosts
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        validate_url(newurl, self._allowed_hosts)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def redact_sensitive(text: str) -> str:

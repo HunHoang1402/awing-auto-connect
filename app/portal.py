@@ -6,7 +6,7 @@ import re
 import urllib.request
 from html.parser import HTMLParser
 
-from app.security import ALLOWED_PORTAL_HOSTS, validate_url
+from app.security import ALLOWED_PORTAL_HOSTS, AllowedRedirectHandler, validate_url
 
 AWING_SESSION_STATUS_URL = "http://192.168.200.1/"
 
@@ -92,7 +92,10 @@ def read_session_remaining_seconds(
         headers={"User-Agent": "AWINGAutoConnect/1.1"},
         method="GET",
     )
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}),
+        AllowedRedirectHandler(ALLOWED_PORTAL_HOSTS),
+    )
     try:
         with opener.open(request, timeout=max(0.5, timeout)) as response:
             raw = response.read(512 * 1024)

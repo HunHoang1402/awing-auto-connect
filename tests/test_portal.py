@@ -1,6 +1,11 @@
+import io
+import urllib.request
+from http.client import HTTPMessage
+
 import pytest
 
 from app import portal
+from app.security import ALLOWED_PORTAL_HOSTS, AllowedRedirectHandler
 
 
 def _row(label: str, value: str) -> str:
@@ -109,3 +114,32 @@ def test_read_rejects_disallowed_host_before_any_request(monkeypatch):
     with pytest.raises(ValueError):
         portal.read_session_remaining_seconds("http://evil.example/")
     assert "url" not in seen
+
+
+def test_read_installs_allowed_redirect_handler(monkeypatch):
+    handlers = []
+
+    def capture(*installed):
+        handlers.extend(installed)
+        return _Resp(b"")
+
+    monkeypatch.setattr(portal.urllib.request, "build_opener", capture)
+    assert portal.read_session_remaining_seconds() is None
+    restricted = [h for h in handlers if isinstance(h, AllowedRedirectHandler)]
+    assert len(restricted) == 1
+    assert restricted[0]._allowed_hosts == ALLOWED_PORTAL_HOSTS
+
+
+def test_redirect_handler_blocks_ssrf_and_allows_portal_hosts():
+    handler = AllowedRedirectHandler(ALLOWED_PORTAL_HOSTS)
+    req = urllib.request.Request("http://192.168.200.1/")
+    fp = io.BytesIO(b"")
+    headers = HTTPMessage()
+    with pytest.raises(ValueError):
+        handler.redirect_request(
+            req, fp, 302, "Found", headers, "http://127.0.0.1:8080/admin"
+        )
+    redirected = handler.redirect_request(
+        req, fp, 302, "Found", headers, "http://v1.awingconnect.vn/login"
+    )
+    assert redirected is not None and redirected.full_url == "http://v1.awingconnect.vn/login"
