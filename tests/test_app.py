@@ -707,6 +707,21 @@ class TestCoreEngine:
         assert dead.quit_called is True
         ctrl.close()
 
+    def test_reconnect_logs_root_cause_of_driver_failure(self) -> None:
+        """Chained driver errors (e.g. Selenium's 'Unable to obtain driver') must log __cause__."""
+        logs: list[str] = []
+        ctrl = BotController(on_log=logs.append)
+        root = OSError("winerror 10060 timed out")
+        driver_error = RuntimeError("Unable to obtain driver for MicrosoftEdge")
+        driver_error.__cause__ = root
+
+        with mock.patch.object(ctrl, "_create_driver", side_effect=driver_error):
+            assert ctrl._reconnect() == "failed"
+        joined = "\n".join(logs)
+        assert "Unable to obtain driver for MicrosoftEdge" in joined
+        assert "Nguyên nhân gốc: OSError: winerror 10060 timed out" in joined
+        ctrl.close()
+
     def test_file_log_survives_stop_then_start(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

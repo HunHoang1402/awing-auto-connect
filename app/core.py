@@ -319,6 +319,24 @@ def click_continue_to_site_dom(
     return False
 
 
+def _exception_cause_chain(exc: BaseException, limit: int = 3) -> list[str]:
+    """Describe chained root causes so Edge/driver startup failures are diagnosable."""
+    causes: list[str] = []
+    seen: set[int] = {id(exc)}
+    current: BaseException | None = exc.__cause__
+    if current is None and not exc.__suppress_context__:
+        current = exc.__context__
+    while current is not None and len(causes) < limit and id(current) not in seen:
+        seen.add(id(current))
+        detail = str(current).splitlines()[0].strip()
+        causes.append(f"{type(current).__name__}: {detail[:180]}" if detail else type(current).__name__)
+        nxt = current.__cause__
+        if nxt is None and not current.__suppress_context__:
+            nxt = current.__context__
+        current = nxt
+    return causes
+
+
 def _run_native_continue_to_site(log: Callable[[str], None] | None = None) -> bool:
     """Synchronously check the native Edge Views modal for compatibility callers."""
     try:
@@ -1115,6 +1133,8 @@ class BotController:
             if not self._stop_event.is_set():
                 message = str(exc).splitlines()[0].strip() or "Không rõ nguyên nhân."
                 self._log(f"Kết nối thất bại: {message[:120]}")
+                for cause in _exception_cause_chain(exc):
+                    self._log(f"Nguyên nhân gốc: {cause}")
                 return "failed"
             return "stopped"
         finally:
