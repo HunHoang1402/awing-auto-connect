@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import sys
+import threading
 import time
 from typing import Any
 
 from app.core import BotConfig, BotController
+from app.portal import read_session_remaining_seconds
 from app.security import load_config
 
 
@@ -46,6 +48,16 @@ def _print_log(message: str) -> None:
     print(message, flush=True)
 
 
+def _poll_portal_session(controller: BotController, stop: threading.Event) -> None:
+    """Keep the session countdown fresh so the 30 s fast-detection window works in console mode."""
+    while not stop.is_set():
+        try:
+            controller.update_portal_session(read_session_remaining_seconds())
+        except Exception:
+            pass
+        stop.wait(timeout=10.0)
+
+
 def main() -> int:
     """Start monitoring until Ctrl+C, then stop the controller and its browser."""
     controller = BotController(
@@ -53,14 +65,22 @@ def main() -> int:
         on_status=_print_status,
         on_log=_print_log,
     )
+    session_stop = threading.Event()
     print("AWING Auto-Connect đang chạy ở chế độ console. Nhấn Ctrl+C để dừng.", flush=True)
     try:
         controller.start()
+        threading.Thread(
+            target=_poll_portal_session,
+            args=(controller, session_stop),
+            name="AWINGPortalSession",
+            daemon=True,
+        ).start()
         while controller.is_running:
             time.sleep(0.25)
     except KeyboardInterrupt:
         print("Đang dừng bot...", flush=True)
     finally:
+        session_stop.set()
         controller.close()
     return 0
 

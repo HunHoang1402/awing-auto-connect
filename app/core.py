@@ -731,9 +731,10 @@ class BotController:
 
     def stop(self, timeout: float = 10.0) -> None:
         """Stop the monitoring loop immediately and close any WebDriver owned by this controller."""
-        self._stop_event.set()
-        self._wakeup_event.set()
-        self._warmup_event.set()
+        with self._lock:
+            self._stop_event.set()
+            self._wakeup_event.set()
+            self._warmup_event.set()
         self._quit_active_driver()
         self._quit_warm_driver()
 
@@ -761,8 +762,9 @@ class BotController:
         Returns one of: "success", "busy", "failed", "stopped".
         """
         with self._lock:
-            was_running = self._worker_thread is not None and self._worker_thread.is_alive()
-            if not was_running:
+            thread = self._worker_thread
+            # Do not cancel a stop() that is still joining its worker thread.
+            if thread is None or not thread.is_alive():
                 self._stop_event.clear()
         result = self._reconnect(show_browser=True)
         if not self._stop_event.is_set():
@@ -932,6 +934,7 @@ class BotController:
         native_continue_check: _NativeContinueCheck | None = None
         attempt_started = time.monotonic()
         keep_driver = False  # only a successful attempt parks its Edge for reuse
+        cfg: BotConfig | None = None
         try:
             cfg = self.config
             # config is already validated; avoid re-validating in hot path
@@ -986,7 +989,8 @@ class BotController:
 
             # Let background warmup finish; launching a second browser here
             # would contend with it and waste the work already in progress.
-            self._warmup_event.wait()
+            if not self._warmup_event.wait(timeout=max(1.0, cfg.max_wait)):
+                self._log("Edge khởi tạo sẵn quá thời gian chờ; sẽ tạo phiên mới.")
             if self._stop_event.is_set():
                 return "stopped"
 
@@ -1118,50 +1122,52 @@ class BotController:
                 return "failed"
             return "stopped"
         finally:
-            if native_continue_check is not None:
-                native_continue_check.close()
-            with self._driver_lock:
-                active = self._active_driver
-                if active is driver:
-                    self._active_driver = None
-                    self._active_profile_dir = None
-            if (
-                driver is not None
-                and keep_driver
-                and not cfg.fast_login  # fast-login mode: close Edge after the fallback
-                and not self._stop_event.is_set()
-                and self.is_running
-            ):
-                if not self._headless:
-                    minimize = getattr(driver, "minimize_window", None)
-                    if callable(minimize):
-                        try:
-                            minimize()
-                        except Exception:
-                            pass
+            try:
+                if native_continue_check is not None:
+                    native_continue_check.close()
                 with self._driver_lock:
-                    if self._warm_driver is None and not self._stop_event.is_set():
-                        self._warm_driver = driver
-                        self._warm_profile_dir = profile_dir
-                        driver = None
-                        profile_dir = None
-            if driver is not None:
-                try:
-                    driver.quit()
-                except Exception:
-                    pass
-            if profile_dir is not None:
-                shutil.rmtree(profile_dir, ignore_errors=True)
-            self._reconnect_lock.release()
+                    active = self._active_driver
+                    if active is driver:
+                        self._active_driver = None
+                        self._active_profile_dir = None
+                if (
+                    driver is not None
+                    and keep_driver
+                    and cfg is not None
+                    and not cfg.fast_login  # fast-login mode: close Edge after the fallback
+                    and not self._stop_event.is_set()
+                    and self.is_running
+                ):
+                    if not self._headless:
+                        minimize = getattr(driver, "minimize_window", None)
+                        if callable(minimize):
+                            try:
+                                minimize()
+                            except Exception:
+                                pass
+                    with self._driver_lock:
+                        if self._warm_driver is None and not self._stop_event.is_set():
+                            self._warm_driver = driver
+                            self._warm_profile_dir = profile_dir
+                            driver = None
+                            profile_dir = None
+                if driver is not None:
+                    try:
+                        driver.quit()
+                    except Exception:
+                        pass
+                if profile_dir is not None:
+                    shutil.rmtree(profile_dir, ignore_errors=True)
+            finally:
+                self._reconnect_lock.release()
 
     def _wait_for_retry(self, seconds: int, *, wake_on_network: bool = False) -> None:
+        """Wait out the backoff; Windows NLM can report 'online' during a captive outage."""
         deadline = time.monotonic() + max(1, seconds)
         self._set_countdown(seconds, "Thử kết nối lại sau")
         try:
             while not self._stop_event.is_set():
                 if wake_on_network and self.system_network_available() is True:
-                    return
-                if self.system_internet_available() is True:
                     return
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
