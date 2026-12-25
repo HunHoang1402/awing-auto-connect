@@ -28,6 +28,7 @@ from app.fastlogin import fast_login
 from app.security import (
     ALLOWED_CHECK_HOSTS,
     ALLOWED_PORTAL_HOSTS,
+    AllowedRedirectHandler,
     get_app_dir,
     redact_sensitive,
     validate_url,
@@ -506,7 +507,10 @@ class BotController:
         self._file_handler: RotatingFileHandler | None = None
         self._logger = self._create_logger()
         # Cached no-proxy opener for fast, repeatable connectivity checks.
-        self._probe_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        self._probe_opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({}),
+            AllowedRedirectHandler(ALLOWED_PORTAL_HOSTS | ALLOWED_CHECK_HOSTS),
+        )
         self._probe_timeout = _PROBE_TIMEOUT
         self._cached_check_url: str = cfg.check_url
         self._cached_check_text: str = cfg.check_text

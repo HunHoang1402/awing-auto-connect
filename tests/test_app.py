@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import subprocess
 import sys
 import threading
 import time
+import urllib.request
+from http.client import HTTPMessage
 from pathlib import Path
 from unittest import mock
 
@@ -27,6 +30,7 @@ from app.security import (
     ALLOWED_CHECK_HOSTS,
     ALLOWED_PORTAL_HOSTS,
     PBKDF2_ITERATIONS,
+    AllowedRedirectHandler,
     acquire_single_instance_mutex,
     get_app_dir,
     hash_pin,
@@ -364,6 +368,28 @@ class TestCoreEngine:
             )
             assert ctrl.internet_ok() is False
             assert ctrl._last_captive_portal_url is None
+        finally:
+            ctrl.close()
+
+    def test_probe_opener_restricts_redirects_to_allowlisted_hosts(self) -> None:
+        ctrl = BotController()
+        try:
+            handlers = [
+                h
+                for h in ctrl._probe_opener.handlers  # pyright: ignore[reportAttributeAccessIssue]
+                if isinstance(h, AllowedRedirectHandler)
+            ]
+            assert len(handlers) == 1
+            assert handlers[0]._allowed_hosts == ALLOWED_PORTAL_HOSTS | ALLOWED_CHECK_HOSTS
+            with pytest.raises(ValueError):
+                handlers[0].redirect_request(
+                    urllib.request.Request("http://www.msftconnecttest.com/connecttest.txt"),
+                    io.BytesIO(b""),
+                    302,
+                    "Found",
+                    HTTPMessage(),
+                    "http://127.0.0.1:8080/admin",
+                )
         finally:
             ctrl.close()
 
