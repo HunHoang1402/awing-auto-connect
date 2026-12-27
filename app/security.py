@@ -42,6 +42,8 @@ ERROR_ALREADY_EXISTS = 183
 CRYPTPROTECT_UI_FORBIDDEN = 0x01
 
 _DPAPI_MARKER = "__dpapi__"
+# Preserved in place of an undecryptable secret so PIN protection fails closed instead of vanishing.
+DPAPI_DECRYPT_FAILED = "__dpapi_decrypt_failed__"
 _SENSITIVE_KEY_TOKENS = ("pin", "secret", "token", "password", "hash", "salt")
 
 _MAC_RE = re.compile(
@@ -314,9 +316,10 @@ def _unprotect_config_dict(cfg: dict[str, Any]) -> dict[str, Any]:
         if isinstance(value, dict) and set(value.keys()) == {_DPAPI_MARKER}:
             try:
                 out[key] = _unprotect_value(value)
-            except (OSError, ValueError, json.JSONDecodeError):
-                # Skip corrupted or foreign-user DPAPI secrets rather than crashing startup.
-                continue
+            except Exception:
+                # Never drop an undecryptable secret: losing pin_hash/pin_salt would silently
+                # disable the PIN lock. Keep a sentinel so verification fails closed.
+                out[key] = DPAPI_DECRYPT_FAILED
         elif isinstance(value, dict):
             out[key] = _unprotect_config_dict(value)
         else:
@@ -394,28 +397,35 @@ def get_autostart() -> bool:
         return False
 
 
+def _reject_control_chars(value: str, label: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{label} must be a non-empty string.")
+    for ch in value:
+        if ord(ch) < 0x20 or ord(ch) == 0x7F or ch in ("\u0085", "\u2028", "\u2029"):
+            raise ValueError(f"{label} contains forbidden control characters.")
+    cleaned = value.strip().strip('"')
+    if not cleaned:
+        raise ValueError(f"{label} must not be empty.")
+    return cleaned
+
+
 def set_autostart(enabled: bool, exe_path: str | None = None, extra_args: str = "") -> None:
     """Enable or disable HKCU Run autostart for AWINGAutoConnect with a quoted executable path."""
     if winreg is None:
         raise OSError("Windows registry is unavailable on this platform.")
 
     if enabled:
-        if exe_path is not None:
-            if not isinstance(exe_path, str) or not exe_path.strip():
-                raise ValueError("exe_path must be a non-empty string.")
-            for ch in exe_path:
-                if ord(ch) < 0x20 or ord(ch) == 0x7F:
-                    raise ValueError("exe_path contains forbidden control characters.")
-            cleaned = exe_path.strip().strip('"')
-            if not cleaned:
-                raise ValueError("exe_path must not be empty.")
-            command = f'"{cleaned}"'
-        elif getattr(sys, "frozen", False):
-            command = f'"{sys.executable}"'
-        else:
-            command = f'"{sys.executable}" -m app.main'
+        cleaned = _reject_control_chars(exe_path if exe_path is not None else sys.executable, "exe_path")
+        command = f'"{cleaned}"'
+        if not getattr(sys, "frozen", False) and exe_path is None:
+            command = f"{command} -m app.main"
         if extra_args:
-            command = f"{command} {extra_args}".strip()
+            if not isinstance(extra_args, str):
+                raise ValueError("extra_args must be a string.")
+            for ch in extra_args:
+                if ord(ch) < 0x20 or ord(ch) == 0x7F or ch in ("\u0085", "\u2028", "\u2029"):
+                    raise ValueError("extra_args contains forbidden control characters.")
+            command = f"{command} {extra_args.strip()}".strip()
 
         with winreg.CreateKeyEx(
             winreg.HKEY_CURRENT_USER,

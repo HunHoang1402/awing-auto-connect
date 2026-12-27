@@ -26,6 +26,7 @@ from app.core import (
 from app.security import (
     ALLOWED_CHECK_HOSTS,
     ALLOWED_PORTAL_HOSTS,
+    DPAPI_DECRYPT_FAILED,
     PBKDF2_ITERATIONS,
     acquire_single_instance_mutex,
     get_app_dir,
@@ -197,6 +198,46 @@ class TestSecurityConfigAndMutex:
         assert loaded["pin_salt"] == salt_hex
         assert loaded["pin_hash"] == hash_hex
         assert verify_pin("9876", loaded["pin_salt"], loaded["pin_hash"]) is True
+
+    def test_corrupted_dpapi_pin_config_fails_closed(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+        app_dir = get_app_dir()
+        (app_dir / "config.json").write_text(
+            json.dumps(
+                {
+                    "locked": True,
+                    "pin_salt": {"__dpapi__": "bm90LWRlY3J5cHRhYmxl"},
+                    "pin_hash": {"__dpapi__": "bm90LWRlY3J5cHRhYmxl"},
+                }
+            ),
+            encoding="utf-8",
+        )
+        with mock.patch("app.security.dpapi_unprotect", side_effect=OSError("DPAPI failed")):
+            loaded = load_config()
+        assert loaded["pin_salt"] == DPAPI_DECRYPT_FAILED
+        assert loaded["pin_hash"] == DPAPI_DECRYPT_FAILED
+        assert verify_pin("1234", str(loaded["pin_salt"]), str(loaded["pin_hash"])) is False
+
+    def test_set_autostart_rejects_control_chars_in_frozen_path_and_args(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from app import security
+
+        fake_winreg = mock.MagicMock()
+        monkeypatch.setattr(security, "winreg", fake_winreg)
+        monkeypatch.setattr(security.sys, "frozen", True, raising=False)
+        monkeypatch.setattr(security.sys, "executable", "C:\\Program Files\\App\ncalc.exe")
+        with pytest.raises(ValueError):
+            security.set_autostart(True)
+        exe = "C:\\Program Files\\App\\AWINGAutoConnect.exe"
+        monkeypatch.setattr(security.sys, "executable", exe)
+        with pytest.raises(ValueError):
+            security.set_autostart(True, extra_args="--minimized\r\ncalc")
+        security.set_autostart(True, extra_args="--minimized")
+        fake_winreg.SetValueEx.assert_called_once()
+        assert fake_winreg.SetValueEx.call_args[0][4] == f'"{exe}" --minimized'
 
     def test_single_instance_mutex(self) -> None:
         mutex_name = f"Local\\AWINGAutoConnectTestMutex_{os.getpid()}_{time.time_ns()}"
@@ -1227,6 +1268,12 @@ class TestWebUIBridge:
             assert bridge.on_closing() is False
             assert bridge.request_close("0000")["ok"] is False
 
+            # Manual reconnect and starting a stopped bot also need a PIN while locked.
+            denied = bridge.reconnect_now("")
+            assert denied["ok"] is False and denied["need_pin"] is True
+            assert bridge.reconnect_now("0000")["ok"] is False
+            assert bridge.toggle_bot(pin="")["ok"] is False
+
             # Settings change rejected without valid PIN while locked.
             with mock.patch("app.web_ui.set_autostart"):
                 assert bridge.save_settings(45, 8, False, pin="")["ok"] is False
@@ -1240,9 +1287,9 @@ class TestWebUIBridge:
                 assert ok_res["state"]["check_every"] == 45
                 assert ok_res["state"]["wait_before_click"] == 0
 
-            # Turning OFF a running bot while locked requires valid PIN.
+            # Turning a bot ON or OFF while locked requires valid PIN.
             with mock.patch.object(bridge.controller, "internet_ok", return_value=True):
-                assert bridge.toggle_bot()["ok"] is True
+                assert bridge.toggle_bot(pin="1234")["ok"] is True
                 assert bridge.controller.is_running is True
                 assert bridge.toggle_bot(pin="")["ok"] is False
                 assert bridge.toggle_bot(pin="0000")["ok"] is False
@@ -1256,6 +1303,34 @@ class TestWebUIBridge:
 
             # Close succeeds when unlocked.
             assert bridge.on_closing() is True
+        finally:
+            bridge.shutdown()
+
+    def test_web_ui_bridge_fails_closed_on_corrupted_dpapi_pin(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from app.web_ui import WebUIBridge
+
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+        (get_app_dir() / "config.json").write_text(
+            json.dumps(
+                {
+                    "locked": True,
+                    "pin_salt": {"__dpapi__": "bm90LWRlY3J5cHRhYmxl"},
+                    "pin_hash": {"__dpapi__": "bm90LWRlY3J5cHRhYmxl"},
+                }
+            ),
+            encoding="utf-8",
+        )
+        with mock.patch("app.security.dpapi_unprotect", side_effect=OSError("DPAPI failed")):
+            bridge = WebUIBridge(auto_start_bot=False)
+        try:
+            assert bridge.get_state()["locked"] is True
+            assert bridge.toggle_lock("1234")["ok"] is False
+            assert bridge.set_pin("", "1234", "1234")["ok"] is False
+            assert bridge.reconnect_now("")["ok"] is False
+            assert bridge.toggle_bot("")["ok"] is False
+            assert "DPAPI" in "\n".join(bridge.get_state()["logs"])
         finally:
             bridge.shutdown()
 

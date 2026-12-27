@@ -243,6 +243,40 @@
     });
   };
 
+  window.__requestToggleBot = function() {
+    const stopping = Boolean(appState && appState.is_running);
+    openPinVerify(stopping
+      ? "Điều khiển đang bị khóa. Nhập mã PIN để tắt tự động kết nối:"
+      : "Điều khiển đang bị khóa. Nhập mã PIN để bật tự động kết nối:", async (pin) => {
+      const r2 = await window.pywebview.api.toggle_bot(pin);
+      if (r2 && r2.ok) {
+        renderState(r2.state);
+        showToast(stopping ? "Đã tắt tự động kết nối." : "Đã bật tự động kết nối.");
+        return null;
+      }
+      return (r2 && r2.error) || "Mã PIN không đúng.";
+    });
+  };
+
+  async function requestReconnect() {
+    const res = await window.pywebview.api.reconnect_now("");
+    if (res && res.need_pin) {
+      openPinVerify("Điều khiển đang bị khóa. Nhập mã PIN để kết nối lại:", async (pin) => {
+        const r2 = await window.pywebview.api.reconnect_now(pin);
+        if (r2 && r2.ok) {
+          if (r2.state) renderState(r2.state);
+          showToast("Đang thực hiện kết nối lại...");
+          return null;
+        }
+        return (r2 && r2.error) || "Mã PIN không đúng.";
+      });
+      return;
+    }
+    if (res && res.state) renderState(res.state);
+    showToast("Đang thực hiện kết nối lại...");
+  }
+  window.__requestReconnect = requestReconnect;
+
   // Set / Change PIN Modal
   function openSetPinModal() {
     document.getElementById("setPinTitle").textContent = appState.has_pin ? "Đổi mã PIN bảo vệ" : "Đặt mã PIN bảo vệ";
@@ -284,25 +318,10 @@
   });
 
   // Power Button Action
-  document.getElementById("powerBtn").addEventListener("click", async () => {
-    const res = await window.pywebview.api.toggle_bot("");
-    if (res.need_pin) {
-      openPinVerify("Điều khiển đang bị khóa. Nhập mã PIN để tắt tự động kết nối:", async (pin) => {
-        const r2 = await window.pywebview.api.toggle_bot(pin);
-        if (r2.ok) { renderState(r2.state); showToast("Đã tắt tự động kết nối."); return null; }
-        return r2.error || "Mã PIN không đúng.";
-      });
-    } else if (res.ok) {
-      renderState(res.state);
-    }
-  });
+  document.getElementById("powerBtn").addEventListener("click", window.__requestToggleBot);
 
   // Reconnect Now
-  document.getElementById("reconnectBtn").addEventListener("click", async () => {
-    const res = await window.pywebview.api.reconnect_now();
-    if (res.state) renderState(res.state);
-    showToast("Đang thực hiện kết nối lại...");
-  });
+  document.getElementById("reconnectBtn").addEventListener("click", requestReconnect);
 
   // Check Network
   document.getElementById("checkNetBtn").addEventListener("click", async () => {

@@ -18,6 +18,7 @@ from app.portal import read_session_remaining_seconds
 from app.security import (
     ALLOWED_CHECK_HOSTS,
     ALLOWED_PORTAL_HOSTS,
+    DPAPI_DECRYPT_FAILED,
     get_app_dir,
     get_autostart,
     hash_pin,
@@ -129,6 +130,11 @@ class WebUIBridge:
         if not isinstance(self.cfg.get("close_to_tray", True), bool):
             self.cfg["close_to_tray"] = True
         self.locked: bool = bool(self.cfg.get("locked", False) and self._has_pin())
+        if DPAPI_DECRYPT_FAILED in (self.cfg.get("pin_hash"), self.cfg.get("pin_salt")):
+            self._append_log(
+                "Cảnh báo: không giải mã được cấu hình PIN (DPAPI); khóa vẫn được giữ. "
+                "Xóa config.json nếu cần đặt lại PIN."
+            )
 
         bot_config = self._build_bot_config_from_cfg(self.cfg)
         self.controller = BotController(
@@ -505,11 +511,24 @@ class WebUIBridge:
                 self._refresh_tray_menu()
                 return {"ok": True, "state": self.get_state()}
             else:
+                if not self._verify_pin_locked(pin):
+                    return {
+                        "ok": False,
+                        "need_pin": True,
+                        "error": "Mã PIN không đúng." if pin else "Cần nhập mã PIN để bật bot.",
+                    }
                 self.controller.start()
                 self._refresh_tray_menu()
                 return {"ok": True, "state": self.get_state()}
 
-    def reconnect_now(self) -> dict[str, Any]:
+    def reconnect_now(self, pin: str = "") -> dict[str, Any]:
+        with self._lock:
+            if self.locked and not self._verify_pin_locked(pin):
+                return {
+                    "ok": False,
+                    "need_pin": True,
+                    "error": "Mã PIN không đúng." if pin else "Nhập mã PIN để kết nối lại.",
+                }
         self._append_log("Đang kết nối lại...")
 
         def _worker() -> None:
@@ -792,13 +811,21 @@ def _start_tray(bridge: WebUIBridge, window: Any, icon_path: Path | None):
                 except Exception:
                     pass
                 return
-            bridge.toggle_bot("")
+            res = bridge.toggle_bot("")
+            if not res.get("ok") and res.get("need_pin"):
+                window.show()
+                bridge._set_tray_window_hidden(False)
+                window.evaluate_js("window.__requestToggleBot && window.__requestToggleBot()")
         except Exception:
             pass
 
     def _reconnect(_icon=None, _item=None):
         try:
-            bridge.reconnect_now()
+            res = bridge.reconnect_now("")
+            if not res.get("ok") and res.get("need_pin"):
+                window.show()
+                bridge._set_tray_window_hidden(False)
+                window.evaluate_js("window.__requestReconnect && window.__requestReconnect()")
         except Exception:
             pass
 
