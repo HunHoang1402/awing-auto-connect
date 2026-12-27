@@ -18,7 +18,8 @@ AWING Auto-Connect interacts with an untrusted captive portal over plain HTTP an
 
 ### 1. Strict URL Allowlist (`validate_url`)
 - Permits only `http` and `https` schemes.
-- Requires hostnames to match `ALLOWED_PORTAL_HOSTS` (`192.168.200.1`, `v1.awingconnect.vn`) or `ALLOWED_CHECK_HOSTS` (`www.msftconnecttest.com`).
+- Requires hostnames to match `ALLOWED_PORTAL_HOSTS` (`192.168.200.1`, `v1.awingconnect.vn`, `connect.awing.vn`, `awifi.vn`) or `ALLOWED_CHECK_HOSTS` (`www.msftconnecttest.com`).
+- `AllowedRedirectHandler` enforces the same allowlist on every HTTP redirect in `urllib` openers.
 - Rejects embedded credentials (`user:pass@host`), backslashes in the authority component, invalid ports, leading/trailing whitespace, newlines, and ASCII/Unicode control characters.
 - Raises `ValueError` on any violation.
 
@@ -29,6 +30,7 @@ AWING Auto-Connect interacts with an untrusted captive portal over plain HTTP an
 ### 3. PIN Protection (`hash_pin`, `verify_pin`)
 - Derives PIN hashes with `PBKDF2-HMAC-SHA256` using 210,000 iterations and a 16-byte cryptographically random salt (`secrets.token_bytes`).
 - Verifies PINs using constant-time `hmac.compare_digest` to prevent timing side-channels.
+- Fails closed: if a DPAPI-protected PIN field cannot be decrypted, the stored marker keeps the lock active and rejects all PIN guesses instead of dropping the PIN and unlocking controls. A warning in the log explains that deleting `config.json` resets the PIN.
 
 ### 4. Atomic, DPAPI-Protected Configuration (`get_app_dir`, `load_config`, `save_config`)
 - Stores application state in `%LOCALAPPDATA%\AWINGAutoConnect\config.json`.
@@ -37,15 +39,15 @@ AWING Auto-Connect interacts with an untrusted captive portal over plain HTTP an
 
 ### 5. Safe Windows Autostart (`get_autostart`, `set_autostart`)
 - Manages only `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\AWINGAutoConnect` (no administrator privileges required).
-- Always wraps the executable path in double quotes and rejects control characters.
+- Always wraps the executable path (including `sys.executable` in frozen builds) in double quotes and rejects control characters in both the path and `extra_args`.
 
 ### 6. Single-Instance Enforcement (`acquire_single_instance_mutex`)
 - Creates a session-scoped Windows named mutex (`Local\AWINGAutoConnectMutex`) via `CreateMutexW`.
 - Detects `ERROR_ALREADY_EXISTS` (183), closes the duplicate handle cleanly, and returns `None` so duplicate launches exit gracefully.
 
 ### 7. Process and Browser Isolation (Integration Contract)
-- `app/core.py` validates configured URLs via `validate_url`, redacts logs via `redact_sensitive`, and avoids `shell=True` in all subprocess calls. To reduce reconnect latency, the bot starts Edge in a minimized window with a separate temporary profile and reuses that profile while monitoring is active. Stopping the bot closes Edge and removes the profile; the user's primary Edge profile is never opened.
-- `app/web_ui.py` enforces PIN verification via `verify_pin` before unlocking, changing settings, stopping a locked bot, or exiting while locked.
+- `app/core.py` validates configured URLs (and HTTP redirects) via `validate_url`/`AllowedRedirectHandler`, redacts logs via `redact_sensitive`, and avoids `shell=True` in all subprocess calls. By default (`fast_login=true`) no Edge process runs in the background; when the HTTP login fails structurally, Edge fallback uses a separate temporary profile and closes immediately afterwards. With `"fast_login": false`, the prewarmed isolated Edge profile is reused while monitoring is active. Stopping the bot closes Edge and removes the profile; the user's primary Edge profile is never opened.
+- `app/web_ui.py` enforces PIN verification via `verify_pin` before unlocking, changing settings, starting or stopping a locked bot, triggering an immediate reconnect, restarting to update, or exiting while locked.
 
 ### 8. Public Release Updates (`app/updater.py`)
 - Embeds a fixed public `OWNER/REPOSITORY` into each release build; the installed app does not accept an environment override for its feed and contains no GitHub credentials.
