@@ -24,13 +24,13 @@ Phiên bản hiện tại: **1.2.11**. **[Tải bộ cài mới nhất](https://
 - **Đăng nhập HTTP là mặc định:** không giữ Edge chạy nền. Lỗi mạng tạm thời (timeout) được thử lại bằng HTTP cho tới khi có mạng, không mở Edge.
 - **Edge dự phòng:** chỉ mở khi đăng nhập HTTP thất bại không phải do lỗi mạng (ví dụ portal đổi cấu trúc), dùng profile tạm riêng rồi đóng ngay sau khi xong.
 - **Thời gian:** router AWING giữ phản hồi đăng nhập khoảng 10–20 giây nên tổng thời gian mất mạng thường khoảng 19–29 giây; ứng dụng không rút ngắn được phần này. Số đo trên máy thử, mẫu còn ít.
-- Muốn quay lại cách cũ (Edge mở sẵn), đặt `"fast_login": false` trong `%LOCALAPPDATA%\AWINGAutoConnect\config.json`. Ở chế độ Edge, bot bấm ngay khi portal báo nút đã sẵn sàng; nếu cần chờ lâu hơn trước khi bấm, đặt `"wait_before_click"` (giây) trong cùng file (ô này không còn hiện trên giao diện).
+- Muốn quay lại cách cũ (Edge mở sẵn), đặt `"fast_login": false` trong `%LOCALAPPDATA%\AWINGAutoConnect\config.json` (hoặc tắt công tắc **Đăng nhập HTTP** trong tab Cài đặt). Ở chế độ Edge, bot bấm ngay khi portal báo nút đã sẵn sàng; có thể chỉnh **Chờ trước khi bấm** (`"wait_before_click"`, giây) trong tab Cài đặt hoặc cùng file cấu hình.
 
 ## Bảo mật & Cài đặt (Tab **Bảo mật**)
 - **Đặt / Đổi mã PIN:** Sử dụng `PBKDF2-HMAC-SHA256` (210.000 vòng, salt 16 byte) và mã hóa cấu hình bằng **Windows DPAPI**.
-- **Khóa điều khiển:** Khi bật khóa, các thao tác tắt bot, thay đổi cài đặt, mở khóa hoặc đóng ứng dụng đều yêu cầu nhập đúng mã PIN.
+- **Khóa điều khiển:** Khi bật khóa, các thao tác bật/tắt bot, **Kết nối ngay**, thay đổi cài đặt, cập nhật/khởi động lại, mở khóa hoặc đóng ứng dụng đều yêu cầu nhập đúng mã PIN. Nếu không giải mã được cấu hình PIN (ví dụ cấu hình bị hỏng), app giữ trạng thái khóa và từ chối mọi thao tác; xóa `config.json` để đặt lại PIN.
 - **Tự khởi động cùng Windows:** Ghi khóa vào `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (không cần quyền Administrator).
-- **Cô lập trình duyệt & Whitelist:** Khi cần dùng Edge dự phòng, bot chạy trên profile Edge tạm riêng biệt (không ảnh hưởng profile cá nhân) và chỉ cho phép truy cập đúng host cổng AWING (`192.168.200.1`, `v1.awingconnect.vn`) và host kiểm tra mạng (`www.msftconnecttest.com`).
+- **Cô lập trình duyệt & Whitelist:** Khi cần dùng Edge dự phòng, bot chạy trên profile Edge tạm riêng biệt (không ảnh hưởng profile cá nhân) và chỉ cho phép host cổng AWING (`192.168.200.1`, `v1.awingconnect.vn`, `connect.awing.vn`, `awifi.vn`), host kiểm tra mạng (`www.msftconnecttest.com`) và các bước chuyển hướng HTTP về đúng danh sách này. Tiến trình Edge được gắn vào Windows Job Object để tự đóng nếu app bị tắt cưỡng bức; bộ cài cập nhật nằm ngoài Job Object.
 - Xem chi tiết kiến trúc bảo mật trong [SECURITY.md](SECURITY.md).
 
 ## Cập nhật ứng dụng
@@ -47,7 +47,7 @@ Cài các gói phụ thuộc trong môi trường Python, sau đó chạy từ t
 python -u .\connect.py
 ```
 
-Bot chạy ở cửa sổ console hiện tại, in trạng thái và log đã lọc thông tin nhạy cảm. Nhấn `Ctrl+C` để dừng bot và đóng trình duyệt tự động. Có thể chạy `run.bat` để mở cùng chế độ này.
+Bot chạy ở cửa sổ console hiện tại, in trạng thái và log đã lọc thông tin nhạy cảm, dùng chung cấu hình và thư mục log với app. Nhấn `Ctrl+C` để dừng bot và đóng trình duyệt tự động. Chế độ console không có giao diện, khóa PIN hay updater; để dùng các tính năng đó hãy mở ứng dụng từ Start Menu. Có thể chạy `run.bat` để mở cùng chế độ console này.
 
 ## Nhật ký hoạt động (Tab **Nhật ký**)
 - Xem trạng thái kết nối trực tiếp trên giao diện (đã tự động ẩn thông tin nhạy cảm như địa chỉ MAC, `chap_id`, `chap_challenge`, `sessionId`).

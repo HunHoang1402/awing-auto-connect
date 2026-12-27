@@ -922,7 +922,11 @@ class BotController:
             return webdriver.Edge(options=opts, service=service)
 
     def _reconnect(self, *, show_browser: bool = False) -> str:
-        """Use a prewarmed isolated Edge instance to complete captive portal login."""
+        """Complete captive portal login over HTTP first, falling back to isolated Edge.
+
+        On transient network errors, returns ``"failed"`` so the monitor retries
+        over HTTP instead of launching a browser that would only wait on the network.
+        """
         if not self._reconnect_lock.acquire(blocking=False):
             self._log("Đang có lần kết nối khác chạy.")
             return "busy"
