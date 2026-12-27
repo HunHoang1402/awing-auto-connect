@@ -34,13 +34,13 @@ Máy build hiện dùng Inno Setup 7.1.1 tại `E:\Inno Setup 7\ISCC.exe`; đặ
 
 ## Phát hành phiên bản
 
-1. Bản source hiện tại là `1.2.0` (release đã đăng gần nhất dùng tag `v1.1.16`). Với release sau, tăng `app/__init__.py` theo semantic version: patch cho sửa lỗi (ví dụ `1.2.1`), minor cho tính năng mới (ví dụ `1.3.0`).
+1. Bản source hiện tại là `1.2.11` (release đã đăng gần nhất dùng tag `v1.2.11`). Với release sau, tăng `app/__init__.py` theo semantic version: patch cho sửa lỗi (ví dụ `1.2.12`), minor cho tính năng mới (ví dụ `1.3.0`).
 2. Build bằng lệnh ở trên.
-3. Trong repo public, tạo một GitHub Release stable với tag trùng phiên bản app, ví dụ `v1.2.0`.
+3. Trong repo public, tạo một GitHub Release stable với tag trùng phiên bản app, ví dụ `v1.2.12`.
 4. Tải lên asset tên chính xác `AWINGAutoConnect-Setup.exe` từ thư mục `dist`.
 5. Publish release. Không đánh dấu **Pre-release**.
 
-App đang chạy sẽ tự kiểm tra lúc mở và định kỳ mỗi 6 giờ, tải bộ cài trong nền và hiện nút **Restart to Update** khi tải xong. Nút này xác thực PIN nếu điều khiển đang khóa, đóng app, chạy cài đặt silent per-user rồi khởi động lại app mới.
+App đang chạy sẽ tự kiểm tra lúc mở và định kỳ mỗi 6 giờ, tải bộ cài trong nền và hiện nút **Update** trên màn hình chính (tab **Bảo mật** cũng có **Restart to Update**) khi tải xong. Nút này xác thực PIN nếu điều khiển đang khóa, đóng app, chạy cài đặt silent per-user rồi khởi động lại app mới. Bộ cài được khởi chạy tách khỏi Job Object của app để không bị đóng theo app.
 
 ## Chuyển người dùng hiện tại
 
