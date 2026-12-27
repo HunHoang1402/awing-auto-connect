@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from app import __version__
+from app.job_object import CREATE_BREAKAWAY_FROM_JOB
 from app.release_config import GITHUB_RELEASE_REPOSITORY
 from app.security import get_app_dir
 
@@ -278,7 +279,11 @@ def launch_installer(installer_path: Path) -> None:
     update_root = (get_app_dir() / "updates").resolve()
     if resolved.parent != update_root or resolved.name != SETUP_ASSET_NAME or not resolved.is_file():
         raise ValueError("Installer path is outside the verified update cache.")
-    flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)
+    flags = (
+        getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        | getattr(subprocess, "DETACHED_PROCESS", 0)
+        | CREATE_BREAKAWAY_FROM_JOB
+    )
     subprocess.Popen(
         [
             str(resolved),

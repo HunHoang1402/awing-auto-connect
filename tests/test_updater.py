@@ -8,6 +8,7 @@ import urllib.request
 import pytest
 
 from app import updater
+from app.job_object import CREATE_BREAKAWAY_FROM_JOB
 from app.security import get_app_dir
 
 REPO = "owner/repo"
@@ -258,6 +259,7 @@ def test_launch_installer_runs_silent_from_cache(monkeypatch):
     args, kwargs = calls[0]
     assert args[0] == str(exe.resolve()) and "/SILENT" in args and "/AWINGRESTART=1" in args
     assert kwargs["shell"] is False
+    assert kwargs["creationflags"] & CREATE_BREAKAWAY_FROM_JOB
     assert kwargs["env"]["PYINSTALLER_RESET_ENVIRONMENT"] == "1"
 
 
