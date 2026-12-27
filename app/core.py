@@ -25,6 +25,7 @@ if TYPE_CHECKING:  # selenium (~13 MB) is only imported when the Edge fallback a
     from selenium.webdriver.edge.options import Options
 
 from app.fastlogin import fast_login
+from app.job_object import job_object_active
 from app.security import (
     ALLOWED_CHECK_HOSTS,
     ALLOWED_PORTAL_HOSTS,
@@ -510,6 +511,8 @@ class BotController:
         self._probe_timeout = _PROBE_TIMEOUT
         self._cached_check_url: str = cfg.check_url
         self._cached_check_text: str = cfg.check_text
+        if os.name == "nt" and not job_object_active():
+            self._log("Cảnh báo: Job Object chưa kích hoạt; Edge có thể sót lại nếu app bị tắt cưỡng bức.")
 
     def _create_logger(self) -> logging.Logger:
         log_path: Path = get_app_dir() / "app.log"

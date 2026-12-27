@@ -13,6 +13,7 @@ if not getattr(sys, "frozen", False):
     if str(_ROOT) not in sys.path:
         sys.path.insert(0, str(_ROOT))
 
+from app.job_object import activate_job_object  # noqa: E402
 from app.security import acquire_single_instance_mutex, release_single_instance_mutex  # noqa: E402
 from app.web_ui import run_web_ui  # noqa: E402
 
@@ -71,6 +72,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     try:
+        if not activate_job_object():
+            print("Warning: could not enable Job Object for browser cleanup.", file=sys.stderr)
         try:
             return run_web_ui(auto_start_bot=auto_start_bot, start_hidden=start_hidden)
         except Exception as exc:
